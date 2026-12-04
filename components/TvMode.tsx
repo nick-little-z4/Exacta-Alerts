@@ -13,6 +13,9 @@
  * On/off is saved in this browser only (localStorage), so a wall TV stays in
  * TV mode after a reload, and nobody else is affected.
  *
+ * Each loop does a full page reload when it moves on to Home, so TVs pick up
+ * new deployments on their own.
+ *
  * Long pages scroll slowly from top to bottom during their slide, so nothing is cut off.
  * A page can end the scroll early by marking an element with data-tv-scroll-stop.
  * Pages with sub-tabs (buttons marked data-tv-subtab, e.g. Low Pools / Roulette Graph)
@@ -128,7 +131,13 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
   const [covering, setCovering] = useState(false)
   const go = useCallback((path: string) => {
     setCovering(true)
-    setTimeout(() => router.push(path), FADE_MS)
+    setTimeout(() => {
+      // Once per loop (moving on to Home), do a full reload instead, so a TV picks up
+      // newly deployed code without anyone refreshing it. TV mode stays on after the
+      // reload (saved in localStorage) and carries on from Home.
+      if (path === '/') window.location.assign('/')
+      else router.push(path)
+    }, FADE_MS)
   }, [router])
   useEffect(() => {
     // New page is in: fade the cover back out
