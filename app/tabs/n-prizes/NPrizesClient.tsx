@@ -117,6 +117,8 @@ export default function NPrizesClient({
     .sort((a, b) => b.num_prizes - a.num_prizes || b.first_exceeding_row - a.first_exceeding_row)
 
   const tier = (n: number) => (n >= ALERT_THRESHOLD ? 'alert' : n >= 6 ? 'watch' : 'normal')
+  // TV mode stops scrolling at the first row with 2 or fewer prizes (less important)
+  const tvStopIndex = sorted.findIndex(r => r.num_prizes <= 2)
 
   return (
     <>
@@ -233,7 +235,7 @@ export default function NPrizesClient({
               const isAcked = ackKeys.has(key)
               const isLoading = loadingKey === key
               return (
-              <tr key={`${key}-${i}`} className={`border-t border-slate-800 transition-colors border-l-4 ${
+              <tr key={`${key}-${i}`} data-tv-scroll-stop={i === tvStopIndex ? '' : undefined} className={`border-t border-slate-800 transition-colors border-l-4 ${
                 isAcked ? 'bg-emerald-950/10 border-l-emerald-600 opacity-70 hover:opacity-100' :
                 tier(row.num_prizes) === 'alert' ? 'bg-rose-950/40 border-l-rose-500 hover:bg-rose-950/60' :
                 tier(row.num_prizes) === 'watch' ? 'bg-amber-950/20 border-l-amber-500 hover:bg-amber-950/30' :

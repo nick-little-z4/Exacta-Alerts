@@ -15,13 +15,14 @@ import { fetchReportComps, mismatchKind, MISMATCH_LABELS } from '@/lib/fetchRepo
 import { fetchNPrizes } from '@/lib/fetchNPrizes'
 import { fetchNPrizesAcknowledged, nPrizesAckKey } from '@/lib/fetchNPrizesAcknowledged'
 import { fetchBetTypePvalues } from '@/lib/fetchBetTypePvalues'
+import { fetchPvaluesAcknowledged, isPvalueAlert, isPvalueAcked, pvalueAckKey, PVALUE_ALPHA } from '@/lib/fetchPvaluesAcknowledged'
 
 // Alert rules
 export const N_PRIZES_ALERT_THRESHOLD = 10
 export const MHW_PAYOUT_THRESHOLD = 100
 export const MHW_NET_WIN_THRESHOLD = 100
 export const MISMATCH_LOOKBACK_DAYS = 7
-export const PVALUE_ALPHA = 0.05
+export { PVALUE_ALPHA }
 
 // Each source gets a time limit so one slow source can't hold up everything
 const SOURCE_TIMEOUT_MS = 8000
@@ -96,7 +97,7 @@ function pctLabel(raw: string): string {
 }
 
 export async function getBadgeSummary(): Promise<BadgeSummary> {
-  const [lowPoolsR, nPrizesR, nPrizesAckR, mhwR, mhwAckR, reportCompsR, pvalR] = await Promise.allSettled([
+  const [lowPoolsR, nPrizesR, nPrizesAckR, mhwR, mhwAckR, reportCompsR, pvalR, pvalAckR] = await Promise.allSettled([
     source('lowPools', fetchLowPools()),
     source('nPrizes', fetchNPrizes()),
     source('nPrizesAck', fetchNPrizesAcknowledged()),
@@ -104,6 +105,7 @@ export async function getBadgeSummary(): Promise<BadgeSummary> {
     source('mhwAck', fetchAcknowledgedHandicappingWins()),
     source('reportComps', fetchReportComps()),
     source('pvalues', fetchBetTypePvalues()),
+    source('pvaluesAck', fetchPvaluesAcknowledged()),
   ])
 
   // Low Pools: unacknowledged criticals
@@ -205,10 +207,16 @@ export async function getBadgeSummary(): Promise<BadgeSummary> {
       top_prizes: r.top_prizes,
     }))
 
-  // Roulette P Values: BH-significant cells in the past 7 days
+  // Roulette P Values: players ahead and BH-significant in the past 7 days, minus
+  // acknowledged (an acknowledged cell comes back if players get further ahead)
   const pvals = pvalR.status === 'fulfilled' ? pvalR.value : null
+  const pvalAcks = new Map(
+    (pvalAckR.status === 'fulfilled' ? pvalAckR.value : [])
+      .filter(a => a.is_acknowledged !== false)
+      .map(a => [a.ack_key, a])
+  )
   const pvalItems: BadgeItem[] = (pvals?.windows?.['7d'] ?? [])
-    .filter(r => r.tested && ((r.p_usd_bh ?? 1) < PVALUE_ALPHA || (r.p_hits_bh ?? 1) < PVALUE_ALPHA))
+    .filter(r => isPvalueAlert(r) && !isPvalueAcked(r, pvalAcks))
     .map(r => {
       const tests = [
         (r.p_usd_bh ?? 1) < PVALUE_ALPHA ? `dollars p=${(r.p_usd_bh ?? 0).toFixed(4)}` : null,
@@ -216,9 +224,9 @@ export async function getBadgeSummary(): Promise<BadgeSummary> {
       ].filter(Boolean).join(' · ')
       return {
         // Not keyed on generated_at, which changes every run
-        id: `pvalue|${r.site}|${r.wager_name}`,
+        id: `pvalue|${pvalueAckKey(r)}`,
         title: `${r.site} · ${r.wager_name}`,
-        detail: `${tests} · Net vs theo ${money(r.net_vs_theo)}`,
+        detail: `Players ahead ${money(r.net_vs_theo)} · ${tests}`,
         site: r.site,
         wager_name: r.wager_name,
         p_usd_bh: r.p_usd_bh,

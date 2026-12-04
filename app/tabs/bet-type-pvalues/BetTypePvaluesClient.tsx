@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import type { BetTypePvalues, BetTypeRow, WindowKey } from '@/lib/fetchBetTypePvalues';
+import { isPvalueAlert, isPvalueAcked, pvalueAckKey, type AcknowledgedPvalue } from '@/lib/fetchPvaluesAcknowledged';
 
 type Metric = 'usd' | 'hits';
 type SortKey = 'site' | 'type' | 'dir' | 'bets' | 'wag' | 'rtp' | 'hit' | 'z' | 'p' | 'bh';
@@ -46,8 +47,50 @@ function Seg<T extends string>({ value, options, onChange }: { value: T; options
   );
 }
 
-export default function BetTypePvaluesClient({ data }: { data: BetTypePvalues }) {
+export default function BetTypePvaluesClient({ data, acknowledged = [] }: { data: BetTypePvalues; acknowledged?: AcknowledgedPvalue[] }) {
   const [win, setWin] = useState<WindowKey>('7d');
+  const [acks, setAcks] = useState(() => new Map(acknowledged.map((a) => [a.ack_key, a])));
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [ackError, setAckError] = useState<string | null>(null);
+
+  // Alerts always use the past 7 days, players ahead only (same rule as the badge and Slack)
+  const alerts = useMemo(
+    () => data.windows['7d'].filter(isPvalueAlert).sort((a, b) => (b.net_vs_theo ?? 0) - (a.net_vs_theo ?? 0)),
+    [data],
+  );
+  const openAlerts = alerts.filter((r) => !isPvalueAcked(r, acks));
+
+  const acknowledge = async (r: BetTypeRow) => {
+    const key = pvalueAckKey(r);
+    setBusyKey(key); setAckError(null);
+    const prev = acks;
+    setAcks(new Map(acks).set(key, { ack_key: key, site: r.site, wager_name: r.wager_name, players_ahead_at_ack: r.net_vs_theo ?? 0, z_at_ack: r.z, is_acknowledged: true, acknowledged_at: new Date().toISOString() }));
+    try {
+      const res = await fetch('/api/bet-type-pvalues/acknowledge', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ site: r.site, wager_name: r.wager_name, players_ahead: r.net_vs_theo ?? 0, z: r.z }),
+      });
+      if (!res.ok) throw new Error(`${res.status}`);
+    } catch (e) {
+      setAcks(prev); setAckError(`Could not acknowledge (${String(e)})`);
+    } finally { setBusyKey(null); }
+  };
+
+  const undo = async (r: BetTypeRow) => {
+    const key = pvalueAckKey(r);
+    setBusyKey(key); setAckError(null);
+    const prev = acks;
+    const next = new Map(acks); next.delete(key); setAcks(next);
+    try {
+      const res = await fetch('/api/bet-type-pvalues/acknowledge', {
+        method: 'DELETE', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ site: r.site, wager_name: r.wager_name }),
+      });
+      if (!res.ok) throw new Error(`${res.status}`);
+    } catch (e) {
+      setAcks(prev); setAckError(`Could not undo (${String(e)})`);
+    } finally { setBusyKey(null); }
+  };
   const [met, setMet] = useState<Metric>('usd');
   const [hover, setHover] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
@@ -184,7 +227,7 @@ export default function BetTypePvaluesClient({ data }: { data: BetTypePvalues })
           </div>
           <div>
             <p className="font-semibold text-slate-200">Why some colored squares don&apos;t matter</p>
-            <p>Roulette is random, so with this many squares, a few will always look unusual just by chance. The page accounts for that, and only squares with an <span className="text-orange-400 font-semibold">orange ring</span> hold up after that check. Those are what count toward the dashboard alert and Slack.</p>
+            <p>Roulette is random, so with this many squares, a few will always look unusual just by chance. The page accounts for that, and only squares with an <span className="text-orange-400 font-semibold">orange ring</span> hold up after that check. Of those, only <span className="font-semibold">players ahead</span> squares in the last 7 days count toward the dashboard alert and Slack.</p>
           </div>
           <div>
             <p className="font-semibold text-slate-200">The toggles</p>
@@ -204,6 +247,65 @@ export default function BetTypePvaluesClient({ data }: { data: BetTypePvalues })
           </div>
         </div>
       </details>
+
+      <section className="rounded-xl border border-slate-800 bg-[#13152a] p-4">
+        <h3 className="mb-1 text-base font-semibold text-slate-100">
+          Alerts: players ahead, past 7 days{' '}
+          <span className={openAlerts.length ? 'text-rose-400' : 'text-emerald-400'}>({openAlerts.length} open)</span>
+        </h3>
+        <p className="mb-3 text-xs text-slate-500">
+          Players ahead and significant after Benjamini-Hochberg. These drive the dashboard badge and Slack.
+          An acknowledged alert comes back if players get further ahead.
+        </p>
+        {ackError && <p className="mb-2 text-xs text-rose-400">{ackError}</p>}
+        {alerts.length === 0 ? (
+          <p className="text-slate-500">No players-ahead alerts in the past 7 days.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-slate-500 uppercase tracking-wide">
+                  <th className="border-b border-slate-800 px-2 py-2 text-left font-semibold">Facility</th>
+                  <th className="border-b border-slate-800 px-2 py-2 text-left font-semibold">Bet type</th>
+                  <th className="border-b border-slate-800 px-2 py-2 text-right font-semibold">Players ahead</th>
+                  <th className="border-b border-slate-800 px-2 py-2 text-right font-semibold">Dollar p BH</th>
+                  <th className="border-b border-slate-800 px-2 py-2 text-right font-semibold">Hit p BH</th>
+                  <th className="border-b border-slate-800 px-2 py-2 text-right font-semibold" />
+                </tr>
+              </thead>
+              <tbody>
+                {alerts.map((r) => {
+                  const key = pvalueAckKey(r);
+                  const acked = isPvalueAcked(r, acks);
+                  const busy = busyKey === key;
+                  return (
+                    <tr key={key} className={`border-b border-slate-800/60 ${acked ? 'opacity-50' : ''}`}>
+                      <td className="px-2 py-1.5">{siteLabel(r.site)}</td>
+                      <td className="px-2 py-1.5">{r.wager_name}</td>
+                      <td className="px-2 py-1.5 text-right font-mono text-rose-300">{fmt$(r.net_vs_theo)}</td>
+                      <td className={`px-2 py-1.5 text-right font-mono ${(r.p_usd_bh ?? 1) < 0.05 ? 'text-orange-400' : ''}`}>{fmtP(r.p_usd_bh)}</td>
+                      <td className={`px-2 py-1.5 text-right font-mono ${(r.p_hits_bh ?? 1) < 0.05 ? 'text-orange-400' : ''}`}>{fmtP(r.p_hits_bh)}</td>
+                      <td className="px-2 py-1.5 text-right">
+                        {acked ? (
+                          <button type="button" disabled={busy} onClick={() => undo(r)}
+                            className="rounded-md border border-slate-700 px-2.5 py-1 text-[11px] text-slate-400 hover:bg-slate-800 disabled:opacity-50">
+                            ✓ Acknowledged · Undo
+                          </button>
+                        ) : (
+                          <button type="button" disabled={busy} onClick={() => acknowledge(r)}
+                            className="rounded-md bg-orange-400 px-2.5 py-1 text-[11px] font-semibold text-slate-950 hover:bg-orange-300 disabled:opacity-50">
+                            {busy ? 'Saving…' : 'Acknowledge'}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <Seg value={win} options={WINDOWS} onChange={(v) => { setWin(v); setPinned(null); }} />

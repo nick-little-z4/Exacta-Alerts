@@ -14,6 +14,7 @@
  * TV mode after a reload, and nobody else is affected.
  *
  * Long pages scroll slowly from top to bottom during their slide, so nothing is cut off.
+ * A page can end the scroll early by marking an element with data-tv-scroll-stop.
  * Pages with sub-tabs (buttons marked data-tv-subtab, e.g. Low Pools / Roulette Graph)
  * show each sub-tab for a full slide before moving on. The label shows the sub-tab
  * name: data-tv-subtab="Roulette" sets it, otherwise the button text is used.
@@ -40,7 +41,12 @@ const CHANGE_EVENT = 'exacta-tv-mode-change'
 const START_EVENT = 'exacta-tv-mode-start'
 
 // Tabs left out of TV mode
-const TV_EXCLUDE = ['zero-takeout-monitor']
+const TV_EXCLUDE = ['zero-takeout-monitor', 'daily-report-mismatch']
+
+// Seconds per slide for specific pages (everything else uses TV_SECONDS_PER_PAGE)
+const PAGE_SECONDS: Record<string, number> = {
+  '/tabs/n-prizes': 20,
+}
 
 // Every other tab in the order of lib/tabs.ts, then the home page last as the
 // badge summary (last, so starting TV mode from home moves on right away)
@@ -103,10 +109,11 @@ export function TvModeToggle() {
 }
 
 /** Runs on every page (in app/layout.tsx). */
-export function TvModeRunner({ seconds }: { seconds: number }) {
+export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
   const enabled = useTvEnabled()
   const pathname = usePathname()
   const router = useRouter()
+  const seconds = PAGE_SECONDS[pathname] ?? defaultSeconds
 
   const pages = TV_PAGES
 
@@ -174,7 +181,13 @@ export function TvModeRunner({ seconds }: { seconds: number }) {
     const scrollMs = seconds * 1000 - holdMs * 2
 
     const scrollDown = () => {
-      const distance = document.documentElement.scrollHeight - window.innerHeight
+      const full = document.documentElement.scrollHeight - window.innerHeight
+      // A page can mark where TV scrolling should stop (data-tv-scroll-stop, e.g. N Prizes
+      // stops at 2 prizes and below): stop when that element reaches the bottom of the screen
+      const stopEl = document.querySelector<HTMLElement>('[data-tv-scroll-stop]')
+      const distance = stopEl
+        ? Math.max(0, Math.min(full, stopEl.getBoundingClientRect().top + window.scrollY - window.innerHeight))
+        : full
       if (distance <= 20 || scrollMs <= 0) return
       let startAt = 0
       const step = (now: number) => {
