@@ -44,7 +44,7 @@ const CHANGE_EVENT = 'exacta-tv-mode-change'
 const START_EVENT = 'exacta-tv-mode-start'
 
 // Tabs left out of TV mode
-const TV_EXCLUDE = ['zero-takeout-monitor', 'daily-report-mismatch']
+const TV_EXCLUDE = ['zero-takeout-monitor', 'daily-report-mismatch', 'machine-counts']
 
 // Seconds per slide for specific pages (everything else uses TV_SECONDS_PER_PAGE)
 const PAGE_SECONDS: Record<string, number> = {}

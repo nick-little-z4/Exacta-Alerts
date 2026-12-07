@@ -303,7 +303,7 @@ export default function MapViewer({ facilities }: Props) {
 
       <div className="flex gap-4 items-start">
         <div className="relative rounded-lg overflow-hidden border border-slate-700 bg-[#0d1117] flex-1">
-          <div className="absolute top-3 right-3 z-10 flex gap-2">
+          <div data-tv-hide className="absolute top-3 right-3 z-10 flex gap-2">
             <button onClick={() => setScale(s => Math.min(6, s + 0.5))}
               className="w-8 h-8 bg-[#13152a] border border-slate-700 rounded text-slate-300 hover:text-white text-lg font-bold flex items-center justify-center">+</button>
             <button onClick={() => setScale(s => Math.max(0.5, s - 0.5))}
@@ -311,7 +311,7 @@ export default function MapViewer({ facilities }: Props) {
             <button onClick={resetView}
               className="px-2 h-8 bg-[#13152a] border border-slate-700 rounded text-slate-300 hover:text-white text-xs">Reset</button>
           </div>
-          <div className="absolute bottom-3 left-3 z-10 text-xs text-slate-600 pointer-events-none">
+          <div data-tv-hide className="absolute bottom-3 left-3 z-10 text-xs text-slate-600 pointer-events-none">
             Scroll to zoom · Click a dot to select
           </div>
           <div
@@ -373,6 +373,8 @@ export default function MapViewer({ facilities }: Props) {
         </div>
 
         <div className="w-72 shrink-0">
+          {/* Site detail and facility search are hidden in TV mode; the legend stays */}
+          <div data-tv-hide>
           {selectedFacility ? (
             <div className="bg-[#13152a] border border-slate-700 rounded-lg p-5">
               <div className="flex items-center justify-between mb-4">
@@ -516,7 +518,8 @@ export default function MapViewer({ facilities }: Props) {
               </div>
             </div>
           )}
-          <div className="mt-4 bg-[#13152a] border border-slate-800 rounded-lg p-4">
+          </div>
+          <div className="mt-4 [html[data-tv]_&]:mt-0 bg-[#13152a] border border-slate-800 rounded-lg p-4">
             <div className="text-xs text-slate-500 uppercase tracking-widest mb-3">Legend</div>
             <div className="flex flex-col gap-2">
               {markets.map(market => {
