@@ -188,8 +188,8 @@ function PoolTable({
         <thead>
           <tr className="border-b border-slate-700">
             {['Site', 'Manufacturer', 'Math Name', 'Denom', 'Pool Balance', 'Pool %', 'Notes', '', ...(onReview ? [''] : [])].map((h, i) => (
-              // Notes, info and acknowledge columns (index 6 on) are hidden in TV mode
-              <th key={i} data-tv-hide={i >= 6 ? '' : undefined} className="text-left px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">{h}</th>
+              // The info (i) column is hidden in TV mode
+              <th key={i} data-tv-hide={i === 7 ? '' : undefined} className="text-left px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">{h}</th>
             ))}
           </tr>
         </thead>
@@ -206,7 +206,7 @@ function PoolTable({
                 <td className="px-4 py-2.5 text-slate-400 tabular-nums">{row.denomination}</td>
                 <td className="px-4 py-2.5 text-slate-300 tabular-nums">{Number(row.poolbalance).toLocaleString()}</td>
                 <td className="px-4 py-2.5"><SeverityBadge pct={row.poolpercentage} /></td>
-                <td data-tv-hide className="px-4 py-2.5 text-xs text-slate-400 max-w-[200px]">
+                <td className="px-4 py-2.5 text-xs text-slate-400 max-w-[200px]">
                   {notesCache?.get(key)
                     ? <span className="truncate block" title={notesCache.get(key)}>{notesCache.get(key)}</span>
                     : <span className="text-slate-600 italic">No notes</span>
@@ -214,7 +214,7 @@ function PoolTable({
                 </td>
                 <td data-tv-hide className="px-4 py-2.5"><InfoButton onClick={() => onInfo(row)} hasNotes={hasNotes} /></td>
                 {onReview && (
-                  <td data-tv-hide className="px-4 py-2.5 text-right">
+                  <td className="px-4 py-2.5 text-right">
                     {acknowledgedKeys?.has(key) ? (
                       <span className="text-xs px-3 py-1 rounded border border-emerald-800 text-emerald-600">✅ Acknowledged</span>
                     ) : (
@@ -250,7 +250,8 @@ function ReviewedTable({
         <thead>
           <tr className="border-b border-slate-700">
             {['Site', 'Manufacturer', 'Math Name', 'Denom', 'Pool Balance', 'Pool %', 'Acknowledged', 'Notes', '', ''].map((h, i) => (
-              <th key={i} className="text-left px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">{h}</th>
+              // Info and Undo columns (index 8 on) are hidden in TV mode
+              <th key={i} data-tv-hide={i >= 8 ? '' : undefined} className="text-left px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">{h}</th>
             ))}
           </tr>
         </thead>
@@ -275,8 +276,8 @@ function ReviewedTable({
                     : <span className="text-slate-600 italic">No notes</span>
                   }
                 </td>
-                <td className="px-4 py-2.5"><InfoButton onClick={() => onInfo(row)} hasNotes={hasNotes} /></td>
-                <td className="px-4 py-2.5 text-right">
+                <td data-tv-hide className="px-4 py-2.5"><InfoButton onClick={() => onInfo(row)} hasNotes={hasNotes} /></td>
+                <td data-tv-hide className="px-4 py-2.5 text-right">
                   <button onClick={() => onUnreview(row)} disabled={isLoading} className="text-xs px-3 py-1 rounded border border-slate-700 text-slate-500 hover:border-rose-500 hover:text-rose-400 hover:bg-rose-950/20 transition-all disabled:opacity-40 disabled:cursor-not-allowed">
                     {isLoading ? 'Removing...' : 'Undo'}
                   </button>
@@ -558,7 +559,8 @@ export default function LowPoolsClient({
 
           <div className="flex flex-col gap-8">
             {newCriticals.length > -1 && (
-              <div className="bg-[#13152a] border border-orange-700/50 rounded-lg overflow-hidden">
+              // New Critical Today is hidden in TV mode
+              <div data-tv-hide className="bg-[#13152a] border border-orange-700/50 rounded-lg overflow-hidden">
                 <div className="px-4 py-3 border-b border-slate-800 flex items-center gap-2">
                   <span>🆕</span>
                   <h2 className="text-sm font-bold text-slate-200 uppercase tracking-widest">New Critical Today</h2>
@@ -568,7 +570,8 @@ export default function LowPoolsClient({
               </div>
             )}
 
-            <div className="bg-[#13152a] border border-rose-700/50 rounded-lg overflow-hidden">
+            {/* Critical Pools is hidden in TV mode */}
+            <div data-tv-hide className="bg-[#13152a] border border-rose-700/50 rounded-lg overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-800 flex items-center gap-2">
                 <span>🔴</span>
                 <h2 className="text-sm font-bold text-slate-200 uppercase tracking-widest">Critical Pools</h2>
@@ -639,8 +642,7 @@ export default function LowPoolsClient({
               )
             })()}
 
-            {/* Reviewed Pools is hidden in TV mode */}
-            <div data-tv-hide className="bg-[#13152a] border border-emerald-700/50 rounded-lg overflow-hidden">
+            <div className="bg-[#13152a] border border-emerald-700/50 rounded-lg overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-800 flex items-center gap-2">
                 <span>✅</span>
                 <h2 className="text-sm font-bold text-slate-200 uppercase tracking-widest">Reviewed Pools</h2>
