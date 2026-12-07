@@ -506,7 +506,8 @@ export default function LowPoolsClient({
       })()}
 
       {/* Top bar: view toggle + info button */}
-      <div className="flex items-center justify-between mb-6">
+      {/* Toggle bar is hidden in TV mode (TV mode still switches views; the title bar shows which one) */}
+      <div data-tv-hide className="flex items-center justify-between mb-6">
         {/* Toggle (data-tv-subtab: TV mode shows each view in turn) */}
         <div className="flex items-center bg-[#13152a] border border-slate-700 rounded-lg p-1 gap-1">
           <button

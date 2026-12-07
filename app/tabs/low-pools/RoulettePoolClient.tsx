@@ -69,8 +69,8 @@ export default function RoulettePoolClient({ data }: { data: RoulettePoolData })
   return (
     <div className="flex flex-col gap-6">
 
-      {/* Site toggle pills */}
-      <div className="flex flex-wrap gap-2">
+      {/* Site toggle pills (hidden in TV mode; the chart legend still names each site) */}
+      <div data-tv-hide className="flex flex-wrap gap-2">
         {data.sites.map((site, i) => {
           const color = SITE_COLORS[i % SITE_COLORS.length]
           const hidden = hiddenSites.has(site)

@@ -16,7 +16,7 @@
  * Each loop does a full page reload when it wraps back to the first page, so TVs
  * pick up new deployments on their own. Home is not part of the loop.
  *
- * Pages don't scroll: each one is shrunk to fit on one screen (not below half size).
+ * Pages don't scroll: each one is shrunk to fit on one screen (not below 40% size).
  * A page can mark where the fit ends with data-tv-scroll-stop; the rest is left off.
  * Needs the page content wrapped in <div id="tv-content"> (app/layout.tsx).
  * Pages with sub-tabs (buttons marked data-tv-subtab, e.g. Low Pools / Roulette Graph)
@@ -47,7 +47,7 @@ function pageIcon(path: string) {
 const TV_BOTTOM_ROOM = 48
 // Height of the TV title bar at the top of each page (not on Home)
 const TV_TITLE_HEIGHT = 64
-const TV_MIN_ZOOM = 0.5
+const TV_MIN_ZOOM = 0.4
 
 // Length of each half of the cross fade between pages
 const FADE_MS = 400
