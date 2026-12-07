@@ -117,8 +117,10 @@ export default function NPrizesClient({
     .sort((a, b) => b.num_prizes - a.num_prizes || b.first_exceeding_row - a.first_exceeding_row)
 
   const tier = (n: number) => (n >= ALERT_THRESHOLD ? 'alert' : n >= 6 ? 'watch' : 'normal')
-  // TV mode stops scrolling at the first row with 2 or fewer prizes (less important)
-  const tvStopIndex = sorted.findIndex(r => r.num_prizes <= 2)
+  // TV mode leaves out rows with 2 or fewer prizes (less important) so the table
+  // fits as one clean shot; a note under the table says how many were left out
+  const TV_MIN_PRIZES = 3
+  const tvHiddenCount = sorted.filter(r => r.num_prizes < TV_MIN_PRIZES).length
 
   return (
     <>
@@ -239,7 +241,7 @@ export default function NPrizesClient({
               const isAcked = ackKeys.has(key)
               const isLoading = loadingKey === key
               return (
-              <tr key={`${key}-${i}`} data-tv-scroll-stop={i === tvStopIndex ? '' : undefined} className={`border-t border-slate-800 transition-colors border-l-4 ${
+              <tr key={`${key}-${i}`} data-tv-hide={row.num_prizes < TV_MIN_PRIZES ? '' : undefined} className={`border-t border-slate-800 transition-colors border-l-4 ${
                 isAcked ? 'bg-emerald-950/10 border-l-emerald-600 opacity-70 hover:opacity-100' :
                 tier(row.num_prizes) === 'alert' ? 'bg-rose-950/40 border-l-rose-500 hover:bg-rose-950/60' :
                 tier(row.num_prizes) === 'watch' ? 'bg-amber-950/20 border-l-amber-500 hover:bg-amber-950/30' :
@@ -291,6 +293,12 @@ export default function NPrizesClient({
           </tbody>
         </table>
       </div>
+      {tvHiddenCount > 0 && (
+        // Only shown in TV mode
+        <p className="hidden [html[data-tv]_&]:block mt-3 text-center text-sm text-slate-500">
+          + {tvHiddenCount} more game{tvHiddenCount !== 1 ? 's' : ''} with 2 or fewer prizes
+        </p>
+      )}
     </>
   )
 }
