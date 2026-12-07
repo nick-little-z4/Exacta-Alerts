@@ -6,7 +6,7 @@
  * - <TvModeToggle /> on the home page starts it (jumps straight to the first tab).
  * - <TvModeRunner seconds={...} /> in app/layout.tsx runs on every page: moves to
  *   the next page every `seconds` (set by TV_SECONDS_PER_PAGE on the server,
- *   default 30) and hides page chrome so only the content shows.
+ *   default 60) and hides page chrome so only the content shows.
  * - Right / left arrow: next / previous page.
  * - Exit: click anywhere or press any other key (Esc included).
  *
@@ -47,9 +47,7 @@ const START_EVENT = 'exacta-tv-mode-start'
 const TV_EXCLUDE = ['zero-takeout-monitor', 'daily-report-mismatch']
 
 // Seconds per slide for specific pages (everything else uses TV_SECONDS_PER_PAGE)
-const PAGE_SECONDS: Record<string, number> = {
-  '/tabs/n-prizes': 20,
-}
+const PAGE_SECONDS: Record<string, number> = {}
 
 // Every other tab in the order of lib/tabs.ts, then the home page last as the
 // badge summary (last, so starting TV mode from home moves on right away)

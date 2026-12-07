@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 }
 
 // Seconds each page shows in TV mode. Set TV_SECONDS_PER_PAGE in Amplify to change it.
-const TV_SECONDS_PER_PAGE = Math.max(5, Number(process.env.TV_SECONDS_PER_PAGE) || 20)
+const TV_SECONDS_PER_PAGE = Math.max(5, Number(process.env.TV_SECONDS_PER_PAGE) || 60)
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
