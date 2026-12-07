@@ -188,7 +188,8 @@ function PoolTable({
         <thead>
           <tr className="border-b border-slate-700">
             {['Site', 'Manufacturer', 'Math Name', 'Denom', 'Pool Balance', 'Pool %', 'Notes', '', ...(onReview ? [''] : [])].map((h, i) => (
-              <th key={i} className="text-left px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">{h}</th>
+              // Notes, info and acknowledge columns (index 6 on) are hidden in TV mode
+              <th key={i} data-tv-hide={i >= 6 ? '' : undefined} className="text-left px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">{h}</th>
             ))}
           </tr>
         </thead>
@@ -205,15 +206,15 @@ function PoolTable({
                 <td className="px-4 py-2.5 text-slate-400 tabular-nums">{row.denomination}</td>
                 <td className="px-4 py-2.5 text-slate-300 tabular-nums">{Number(row.poolbalance).toLocaleString()}</td>
                 <td className="px-4 py-2.5"><SeverityBadge pct={row.poolpercentage} /></td>
-                <td className="px-4 py-2.5 text-xs text-slate-400 max-w-[200px]">
+                <td data-tv-hide className="px-4 py-2.5 text-xs text-slate-400 max-w-[200px]">
                   {notesCache?.get(key)
                     ? <span className="truncate block" title={notesCache.get(key)}>{notesCache.get(key)}</span>
                     : <span className="text-slate-600 italic">No notes</span>
                   }
                 </td>
-                <td className="px-4 py-2.5"><InfoButton onClick={() => onInfo(row)} hasNotes={hasNotes} /></td>
+                <td data-tv-hide className="px-4 py-2.5"><InfoButton onClick={() => onInfo(row)} hasNotes={hasNotes} /></td>
                 {onReview && (
-                  <td className="px-4 py-2.5 text-right">
+                  <td data-tv-hide className="px-4 py-2.5 text-right">
                     {acknowledgedKeys?.has(key) ? (
                       <span className="text-xs px-3 py-1 rounded border border-emerald-800 text-emerald-600">✅ Acknowledged</span>
                     ) : (
@@ -543,7 +544,8 @@ export default function LowPoolsClient({
       {/* Pool monitor view */}
       {view === 'pools' && (
         <>
-          <div className="grid grid-cols-4 gap-4 mb-10">
+          {/* Stat cards are hidden in TV mode */}
+          <div data-tv-hide className="grid grid-cols-4 gap-4 mb-10">
             {statCards.map(card => (
               <div key={card.label} className={`bg-[#13152a] border ${card.border} rounded-lg p-5`}>
                 <div className="text-xs text-slate-400 uppercase tracking-widest mb-1">{card.label}</div>
@@ -636,7 +638,8 @@ export default function LowPoolsClient({
               )
             })()}
 
-            <div className="bg-[#13152a] border border-emerald-700/50 rounded-lg overflow-hidden">
+            {/* Reviewed Pools is hidden in TV mode */}
+            <div data-tv-hide className="bg-[#13152a] border border-emerald-700/50 rounded-lg overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-800 flex items-center gap-2">
                 <span>✅</span>
                 <h2 className="text-sm font-bold text-slate-200 uppercase tracking-widest">Reviewed Pools</h2>
@@ -654,7 +657,8 @@ export default function LowPoolsClient({
               <PoolTable rows={warnings} emptyMsg="No warning pool list pools right now." onInfo={(row) => setInfoRow({ ...row, notes: notesCache.get(rowKey(row)) })} notesCache={notesCache} />
             </div>
 
-            <div className="bg-[#13152a] border border-sky-700/50 rounded-lg overflow-hidden">
+            {/* New Entries is hidden in TV mode (Recent activity already lists new games) */}
+            <div data-tv-hide className="bg-[#13152a] border border-sky-700/50 rounded-lg overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-800 flex items-center gap-2">
                 <span>🔵</span>
                 <h2 className="text-sm font-bold text-slate-200 uppercase tracking-widest">New Entries Today</h2>

@@ -25,7 +25,8 @@ export default async function LowPoolsPage() {
           ← Back to Dashboard
         </Link>
 
-        <div className="border-b border-slate-800 pb-6 mb-8">
+        {/* Header is hidden in TV mode */}
+        <div data-tv-hide className="border-b border-slate-800 pb-6 mb-8">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="text-3xl">⚠️</span>

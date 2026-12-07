@@ -227,7 +227,8 @@ export default async function ExactaMapPage() {
           ← Back to Dashboard
         </Link>
 
-        <div className="border-b border-slate-800 pb-6 mb-8">
+        {/* Header is hidden in TV mode (TV mode shows its own title bar) */}
+        <div data-tv-hide className="border-b border-slate-800 pb-6 mb-8">
           <div className="flex items-center gap-3">
             <span className="text-3xl">🗺️</span>
             <h1 className="text-2xl font-bold text-white">Exacta Map</h1>
@@ -272,7 +273,8 @@ export default async function ExactaMapPage() {
           </details>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 mb-8">
+        {/* Stat cards are hidden in TV mode to give the map more room */}
+        <div data-tv-hide className="grid grid-cols-3 gap-4 mb-8">
           <div className="bg-[#13152a] border border-slate-800 rounded-lg p-5">
             <div className="text-xs text-slate-400 uppercase tracking-widest mb-1">Total Active Machines</div>
             <div className="text-3xl font-bold text-white">{totalMachines.toLocaleString()}</div>

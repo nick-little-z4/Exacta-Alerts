@@ -279,17 +279,18 @@ export default function MapViewer({ facilities }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
+      {/* Market filter buttons are hidden in TV mode; the facility and machine total stays */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-slate-500 uppercase tracking-widest mr-1">Markets</span>
-        <button onClick={() => setActiveMarkets(new Set(markets))}
+        <span data-tv-hide className="text-xs text-slate-500 uppercase tracking-widest mr-1">Markets</span>
+        <button data-tv-hide onClick={() => setActiveMarkets(new Set(markets))}
           className="px-2.5 py-1 rounded-full text-xs border border-slate-700 text-slate-400 hover:border-slate-500 hover:text-slate-200 transition-all">All</button>
-        <button onClick={() => setActiveMarkets(new Set())}
+        <button data-tv-hide onClick={() => setActiveMarkets(new Set())}
           className="px-2.5 py-1 rounded-full text-xs border border-slate-700 text-slate-400 hover:border-slate-500 hover:text-slate-200 transition-all">None</button>
         {markets.map(market => {
           const color = getMarketColor(market)
           const active = activeMarkets.has(market)
           return (
-            <button key={market} onClick={() => toggleMarket(market)}
+            <button key={market} data-tv-hide onClick={() => toggleMarket(market)}
               className={`px-2.5 py-1 rounded-full text-xs font-semibold border transition-all ${active ? 'text-slate-900 border-transparent' : 'border-slate-700 text-slate-500'}`}
               style={active ? { backgroundColor: color } : {}}>
               {market}

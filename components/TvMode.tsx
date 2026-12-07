@@ -13,11 +13,12 @@
  * On/off is saved in this browser only (localStorage), so a wall TV stays in
  * TV mode after a reload, and nobody else is affected.
  *
- * Each loop does a full page reload when it moves on to Home, so TVs pick up
- * new deployments on their own.
+ * Each loop does a full page reload when it wraps back to the first page, so TVs
+ * pick up new deployments on their own. Home is not part of the loop.
  *
- * Long pages scroll slowly from top to bottom during their slide, so nothing is cut off.
- * A page can end the scroll early by marking an element with data-tv-scroll-stop.
+ * Pages don't scroll: each one is shrunk to fit on one screen (not below half size).
+ * A page can mark where the fit ends with data-tv-scroll-stop; the rest is left off.
+ * Needs the page content wrapped in <div id="tv-content"> (app/layout.tsx).
  * Pages with sub-tabs (buttons marked data-tv-subtab, e.g. Low Pools / Roulette Graph)
  * show each sub-tab for a full slide before moving on. The label shows the sub-tab
  * name: data-tv-subtab="Roulette" sets it, otherwise the button text is used.
@@ -26,7 +27,7 @@
  * page", footers, "Updated" labels and tooltips, and anything marked data-tv-hide.
  */
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { tabs } from '@/lib/tabs'
 
@@ -35,6 +36,18 @@ function pageLabel(path: string) {
   const slug = path.replace('/tabs/', '')
   return tabs.find(t => t.slug === slug)?.title ?? slug
 }
+
+function pageIcon(path: string) {
+  const slug = path.replace('/tabs/', '')
+  return tabs.find(t => t.slug === slug)?.icon ?? ''
+}
+
+// Fit to screen: space kept free at the bottom for the page label and progress bar,
+// and the smallest the page may shrink to before the rest is left off
+const TV_BOTTOM_ROOM = 48
+// Height of the TV title bar at the top of each page (not on Home)
+const TV_TITLE_HEIGHT = 64
+const TV_MIN_ZOOM = 0.5
 
 // Length of each half of the cross fade between pages
 const FADE_MS = 400
@@ -49,12 +62,8 @@ const TV_EXCLUDE = ['zero-takeout-monitor', 'daily-report-mismatch', 'machine-co
 // Seconds per slide for specific pages (everything else uses TV_SECONDS_PER_PAGE)
 const PAGE_SECONDS: Record<string, number> = {}
 
-// Every other tab in the order of lib/tabs.ts, then the home page last as the
-// badge summary (last, so starting TV mode from home moves on right away)
-export const TV_PAGES = [
-  ...tabs.filter(t => !TV_EXCLUDE.includes(t.slug)).map(t => `/tabs/${t.slug}`),
-  '/',
-]
+// Every other tab in the order of lib/tabs.ts (Home is not in the loop)
+export const TV_PAGES = tabs.filter(t => !TV_EXCLUDE.includes(t.slug)).map(t => `/tabs/${t.slug}`)
 
 function readEnabled(): boolean {
   try {
@@ -130,10 +139,14 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
   const go = useCallback((path: string) => {
     setCovering(true)
     setTimeout(() => {
-      // Once per loop (moving on to Home), do a full reload instead, so a TV picks up
-      // newly deployed code without anyone refreshing it. TV mode stays on after the
-      // reload (saved in localStorage) and carries on from Home.
-      if (path === '/') window.location.assign('/')
+      // Screen is dark now: undo the fit-to-screen shrink so the next page's
+      // loading spinner shows full size and centered
+      const content = document.getElementById('tv-content')
+      if (content) content.style.zoom = ''
+      // Once per loop (back to the first page), do a full reload instead, so a TV picks
+      // up newly deployed code without anyone refreshing it. TV mode stays on after the
+      // reload (saved in localStorage) and carries on from there.
+      if (path === TV_PAGES[0]) window.location.assign(path)
       else router.push(path)
     }, FADE_MS)
   }, [router])
@@ -168,14 +181,17 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
     return () => document.documentElement.removeAttribute('data-tv')
   }, [enabled])
 
-  // How many sub-tabs this page has (buttons marked data-tv-subtab). Each one gets
-  // its own full slide time; the progress bar covers the whole page.
-  const [segments, setSegments] = useState(1)
+  // Sub-tabs (buttons marked data-tv-subtab) each get their own full slide time
   // Name of the sub-tab being shown, for the page label (e.g. "Pool Monitor")
   const [subLabel, setSubLabel] = useState<string | null>(null)
+  // Which sub-tab is showing, for the progress bar
+  const [segIndex, setSegIndex] = useState(0)
+  // Lets the arrow keys move between sub-tabs: returns false when there is no
+  // sub-tab in that direction (then the arrow changes page instead)
+  const stepSegment = useRef<(dir: 1 | -1) => boolean>(() => false)
 
   // Slide sequence for the current page: for each sub-tab (or once if none),
-  // click it, start at the top, hold, scroll slowly to the bottom, hold.
+  // click it and fit it to the screen.
   // Then go to the next page. Restarts on every page change.
   useEffect(() => {
     if (!enabled) return
@@ -183,29 +199,28 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
 
     let cancelled = false
     const timers: ReturnType<typeof setTimeout>[] = []
+    let cleanupSegments = () => {}
     let frame = 0
-    const holdMs = Math.min(4000, seconds * 1000 * 0.15)
-    const scrollMs = seconds * 1000 - holdMs * 2
 
-    const scrollDown = () => {
-      const full = document.documentElement.scrollHeight - window.innerHeight
-      // A page can mark where TV scrolling should stop (data-tv-scroll-stop, e.g. N Prizes
-      // stops at 2 prizes and below): stop when that element reaches the bottom of the screen
-      const stopEl = document.querySelector<HTMLElement>('[data-tv-scroll-stop]')
-      const distance = stopEl
-        ? Math.max(0, Math.min(full, stopEl.getBoundingClientRect().top + window.scrollY - window.innerHeight))
-        : full
-      if (distance <= 20 || scrollMs <= 0) return
-      let startAt = 0
-      const step = (now: number) => {
-        if (cancelled) return
-        if (!startAt) startAt = now
-        const t = Math.min(1, (now - startAt) / scrollMs)
-        const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2
-        window.scrollTo(0, distance * eased)
-        if (t < 1) frame = requestAnimationFrame(step)
-      }
-      frame = requestAnimationFrame(step)
+    // No scrolling: shrink the page so it fits on one screen. A page can mark where
+    // the fit should end (data-tv-scroll-stop, e.g. N Prizes stops at 2 prizes and
+    // below); anything past that point is left off.
+    const fitToScreen = () => {
+      const content = document.getElementById('tv-content')
+      if (!content) return
+      content.style.zoom = '1'
+      // Pages use min-h-screen, which would always measure at least one screen tall
+      content.querySelectorAll<HTMLElement>('.min-h-screen').forEach(el => { el.style.minHeight = '0' })
+      // Room for the title bar (body padding is not shrunk with the page)
+      const top = pathname === '/' ? 0 : TV_TITLE_HEIGHT
+      document.body.style.paddingTop = `${top}px`
+      const stopEl = content.querySelector<HTMLElement>('[data-tv-scroll-stop]')
+      const height = stopEl
+        ? stopEl.getBoundingClientRect().top - content.getBoundingClientRect().top
+        : content.scrollHeight
+      const room = window.innerHeight - top - TV_BOTTOM_ROOM
+      const zoom = Math.max(TV_MIN_ZOOM, Math.min(1, room / Math.max(1, height)))
+      content.style.zoom = String(zoom)
     }
 
     // Give the page a moment to render before looking for sub-tabs
@@ -213,14 +228,21 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
       if (cancelled) return
       const subtabs = Array.from(document.querySelectorAll<HTMLElement>('[data-tv-subtab]'))
       const count = Math.max(1, subtabs.length)
-      setSegments(count)
+
+      // Timers for the sub-tab on screen, cleared when an arrow key jumps ahead
+      let segTimers: ReturnType<typeof setTimeout>[] = []
+      let current = 0
 
       const runSegment = (i: number) => {
         if (cancelled) return
+        segTimers.forEach(clearTimeout)
+        segTimers = []
         if (i >= count) {
           go(next)
           return
         }
+        current = i
+        setSegIndex(i)
         if (subtabs[i]) {
           subtabs[i].click()
           // Label: the attribute's value if set (data-tv-subtab="Roulette"), else the button text
@@ -229,18 +251,34 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
         }
         cancelAnimationFrame(frame)
         window.scrollTo(0, 0)
-        timers.push(setTimeout(scrollDown, holdMs))
-        timers.push(setTimeout(() => runSegment(i + 1), seconds * 1000))
+        // Let the sub-tab render, then fit it
+        segTimers.push(setTimeout(fitToScreen, 150))
+        segTimers.push(setTimeout(() => runSegment(i + 1), seconds * 1000))
       }
+      stepSegment.current = (dir) => {
+        const target = current + dir
+        if (target < 0 || target >= count) return false
+        runSegment(target)
+        return true
+      }
+      cleanupSegments = () => segTimers.forEach(clearTimeout)
       runSegment(0)
     }, 300))
 
     return () => {
       cancelled = true
       timers.forEach(clearTimeout)
+      cleanupSegments()
+      stepSegment.current = () => false
+      setSegIndex(0)
       cancelAnimationFrame(frame)
-      setSegments(1)
       setSubLabel(null)
+      const content = document.getElementById('tv-content')
+      document.body.style.paddingTop = ''
+      if (content) {
+        content.style.zoom = ''
+        content.querySelectorAll<HTMLElement>('.min-h-screen').forEach(el => { el.style.minHeight = '' })
+      }
     }
   }, [enabled, seconds, pathname, next, router, go])
 
@@ -251,10 +289,11 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
     const arm = setTimeout(() => { armed = true }, 1000)
     // e.isTrusted: ignore the runner's own sub-tab clicks
     const stop = (e?: Event) => { if (armed && (!e || e.isTrusted)) exit() }
-    // Right arrow: next page. Left arrow: previous page. Any other key exits.
+    // Right arrow: next sub-tab (e.g. Low Pools to Roulette), else next page.
+    // Left arrow: previous sub-tab, else previous page. Any other key exits.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight') { e.preventDefault(); go(next); return }
-      if (e.key === 'ArrowLeft') { e.preventDefault(); go(prev); return }
+      if (e.key === 'ArrowRight') { e.preventDefault(); if (!stepSegment.current(1)) go(next); return }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); if (!stepSegment.current(-1)) go(prev); return }
       stop(e)
     }
     window.addEventListener('click', stop, true)
@@ -276,6 +315,15 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
         className="fixed inset-0 z-[110] pointer-events-none bg-[#0a0b14] transition-opacity ease-in-out"
         style={{ opacity: covering ? 1 : 0, transitionDuration: `${FADE_MS}ms` }}
       />
+      {/* Page title along the top (each page's own header is hidden in TV mode) */}
+      {pathname !== '/' && (
+        <div className="fixed top-0 left-0 right-0 z-[100] pointer-events-none bg-[#0a0b14]/95 border-b border-slate-800 flex items-center gap-3 px-8"
+          style={{ height: TV_TITLE_HEIGHT }}>
+          <span className="text-2xl">{pageIcon(pathname)}</span>
+          <span className="text-xl font-bold text-white">{pageLabel(pathname)}</span>
+          {subLabel && <span className="text-xl text-slate-400">· {subLabel}</span>}
+        </div>
+      )}
       {/* Which slide this is */}
       <div className="fixed bottom-3 left-4 z-[100] pointer-events-none text-xs text-slate-300 bg-[#0a0b14]/80 border border-slate-800 rounded-full px-3 py-1 flex items-center gap-2">
         {index >= 0 && <span className="font-semibold tabular-nums text-orange-400">{index + 1} / {pages.length}</span>}
@@ -290,9 +338,9 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
       </div>
       <div className="fixed bottom-0 left-0 right-0 h-1 z-[100] bg-slate-900/60 pointer-events-none">
         <div
-          key={`${pathname}-${segments}`}
+          key={`${pathname}-${segIndex}`}
           className="h-full bg-gradient-to-r from-orange-400 to-pink-500"
-          style={{ animation: `tv-progress ${seconds * segments}s linear forwards` }}
+          style={{ animation: `tv-progress ${seconds}s linear forwards` }}
         />
       </div>
     </>

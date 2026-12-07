@@ -187,7 +187,8 @@ export default function BetTypePvaluesClient({ data, acknowledged = [] }: { data
 
   return (
     <div className="mx-auto grid max-w-[1400px] gap-5">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      {/* Header, alerts section, toggles and cell detail are hidden in TV mode */}
+      <header data-tv-hide className="flex flex-wrap items-start justify-between gap-3">
         <div className="grid gap-1">
           <h1 className="text-2xl font-semibold text-slate-100">Roulette bet type p-values</h1>
           <p className="max-w-3xl text-sm text-slate-400">
@@ -248,7 +249,7 @@ export default function BetTypePvaluesClient({ data, acknowledged = [] }: { data
         </div>
       </details>
 
-      <section className="rounded-xl border border-slate-800 bg-[#13152a] p-4">
+      <section data-tv-hide className="rounded-xl border border-slate-800 bg-[#13152a] p-4">
         <h3 className="mb-1 text-base font-semibold text-slate-100">
           Alerts: players ahead, past 7 days{' '}
           <span className={openAlerts.length ? 'text-rose-400' : 'text-emerald-400'}>({openAlerts.length} open)</span>
@@ -307,13 +308,13 @@ export default function BetTypePvaluesClient({ data, acknowledged = [] }: { data
         )}
       </section>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div data-tv-hide className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <Seg value={win} options={WINDOWS} onChange={(v) => { setWin(v); setPinned(null); }} />
         <Seg value={met} options={METRICS} onChange={setMet} />
         <span className="font-mono text-xs text-slate-400">{rangeText}</span>
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px] [html[data-tv]_&]:lg:grid-cols-1">
         <section className="min-w-0 rounded-xl border border-slate-800 bg-[#13152a] p-4">
           <div className="overflow-x-auto" onMouseLeave={() => setHover(null)}>
             <table className="border-separate border-spacing-0.5">
@@ -347,7 +348,7 @@ export default function BetTypePvaluesClient({ data, acknowledged = [] }: { data
           </div>
         </section>
 
-        <aside className="rounded-xl border border-slate-800 bg-[#13152a] p-4 text-sm" aria-live="polite">
+        <aside data-tv-hide className="rounded-xl border border-slate-800 bg-[#13152a] p-4 text-sm" aria-live="polite">
           {active ? <Detail r={active} met={met} range={rangeText} minHits={data.min_exp_hits} nTests={tested.length} />
             : (
               <>
@@ -408,7 +409,8 @@ export default function BetTypePvaluesClient({ data, acknowledged = [] }: { data
         )}
       </section>
 
-      <section className="grid max-w-4xl gap-2 text-xs text-slate-500">
+      {/* Method notes are hidden in TV mode */}
+      <section data-tv-hide className="grid max-w-4xl gap-2 text-xs text-slate-500">
         <p><span className="font-semibold text-slate-400">Method.</span> Dollar test: per spin and bet type, the 38-pocket payout
           vector of all bets of that type gives the spin variance at 1/38 per pocket; variances add across spins, and z is
           (won minus expected) over the square root. Hit-rate test: exact two-sided binomial at k/38 (not run for mixed rows).</p>

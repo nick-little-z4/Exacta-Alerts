@@ -122,7 +122,8 @@ export default function NPrizesClient({
 
   return (
     <>
-      <div className="flex items-center gap-3 mb-6">
+      {/* Updated timestamp is hidden in TV mode */}
+      <div data-tv-hide className="flex items-center gap-3 mb-6">
         {timestamp && (
           <div className="flex items-center gap-2 bg-[#13152a] border border-slate-800 rounded-md px-3 py-2 w-fit ml-auto">
             <span className="text-slate-500 text-xs uppercase tracking-widest">Updated</span>
@@ -131,7 +132,8 @@ export default function NPrizesClient({
         )}
       </div>
 
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      {/* Stat cards are hidden in TV mode */}
+      <div data-tv-hide className="grid grid-cols-3 gap-4 mb-6">
         <div className="bg-[#13152a] border border-amber-900/50 rounded-lg p-5">
           <div className="text-xs text-slate-400 uppercase tracking-widest mb-1">Total Entries</div>
           <div className="text-3xl font-bold text-amber-400">{rows.length}</div>
@@ -199,7 +201,8 @@ export default function NPrizesClient({
         </div>
       </details>
 
-      <div className="flex flex-wrap items-center gap-4 mb-3 text-xs text-slate-400">
+      {/* Color key is hidden in TV mode */}
+      <div data-tv-hide className="flex flex-wrap items-center gap-4 mb-3 text-xs text-slate-400">
         <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-rose-600/40 border-l-4 border-rose-500" />Alert: {ALERT_THRESHOLD}+ prizes (triggers dashboard badge)</span>
         <span className="inline-flex items-center gap-1.5"><span className="w-3 h-3 rounded-sm bg-amber-500/20 border-l-4 border-amber-500" />Watch: 6 to {ALERT_THRESHOLD - 1} prizes</span>
       </div>
@@ -225,8 +228,9 @@ export default function NPrizesClient({
               <th className="px-4 py-3 text-right"># Prizes</th>
               <th className="px-4 py-3 text-left">Top Prizes</th>
               <th className="px-4 py-3 text-right">First Exceeding Row</th>
-              <th className="px-4 py-3 text-left">Notes</th>
-              <th className="px-4 py-3 text-center">Ack</th>
+              {/* Notes and Ack columns are hidden in TV mode */}
+              <th data-tv-hide className="px-4 py-3 text-left">Notes</th>
+              <th data-tv-hide className="px-4 py-3 text-center">Ack</th>
             </tr>
           </thead>
           <tbody>
@@ -256,7 +260,7 @@ export default function NPrizesClient({
                 </td>
                 <td className="px-4 py-3 text-slate-400 text-xs">{row.top_prizes}</td>
                 <td className="px-4 py-3 text-right text-slate-400">{row.first_exceeding_row}</td>
-                <td className="px-4 py-2">
+                <td data-tv-hide className="px-4 py-2">
                   <input
                     type="text"
                     value={notes[key] ?? ''}
@@ -267,7 +271,7 @@ export default function NPrizesClient({
                     className="w-48 bg-transparent border border-slate-800 focus:border-slate-600 rounded px-2 py-1 text-xs text-slate-200 placeholder:text-slate-600 outline-none"
                   />
                 </td>
-                <td className="px-4 py-3 text-center">
+                <td data-tv-hide className="px-4 py-3 text-center">
                   <button
                     onClick={() => toggleAck(row)}
                     disabled={isLoading}

@@ -82,7 +82,8 @@ export default function ManualHandicappingWinsClient({
       {(() => {
         const openCount = alerts.filter(r => !acknowledgedKeys.has(rowKey(r.sitename, checkdate ?? ''))).length
         return (
-          <div className={`mb-6 rounded-lg border px-5 py-4 flex items-center justify-between flex-wrap gap-3 ${
+          // Summary banner ("No sites flagged" etc.) is hidden in TV mode
+          <div data-tv-hide className={`mb-6 rounded-lg border px-5 py-4 flex items-center justify-between flex-wrap gap-3 ${
             openCount > 0
               ? 'bg-rose-950/40 border-rose-600 shadow-[0_0_20px_rgba(244,63,94,0.2)]'
               : alerts.length > 0
