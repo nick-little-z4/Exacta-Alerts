@@ -16,7 +16,7 @@
  * Each loop does a full page reload when it wraps back to the first page, so TVs
  * pick up new deployments on their own. Home is not part of the loop.
  *
- * Pages don't scroll: each one is shrunk to fit on one screen (not below 40% size).
+ * Pages don't scroll: each one is shrunk to fit on one screen (not below 25% size).
  * A page can mark where the fit ends with data-tv-scroll-stop; the rest is left off.
  * Needs the page content wrapped in <div id="tv-content"> (app/layout.tsx).
  * Pages with sub-tabs (buttons marked data-tv-subtab, e.g. Low Pools / Roulette Graph)
@@ -47,10 +47,25 @@ function pageIcon(path: string) {
 const TV_BOTTOM_ROOM = 48
 // Height of the TV title bar at the top of each page (not on Home)
 const TV_TITLE_HEIGHT = 64
-const TV_MIN_ZOOM = 0.4
+const TV_MIN_ZOOM = 0.25
 
 // Length of each half of the cross fade between pages
 const FADE_MS = 400
+
+/** Shrink the page content by `scale` (1 = normal). A transform measures the same in
+ * every browser, including older ones on TVs; the width is widened to match so the
+ * shrunk page still fills the screen side to side. */
+function setScale(content: HTMLElement, scale: number) {
+  if (scale >= 1) {
+    content.style.transform = ''
+    content.style.transformOrigin = ''
+    content.style.width = ''
+    return
+  }
+  content.style.transformOrigin = 'top left'
+  content.style.transform = `scale(${scale})`
+  content.style.width = `${100 / scale}%`
+}
 
 // When the network is down, wait this long before trying the next page again
 const TV_RETRY_MS = 30_000
@@ -169,7 +184,7 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
       // Screen is dark now: undo the fit-to-screen shrink so the next page's
       // loading spinner shows full size and centered
       const content = document.getElementById('tv-content')
-      if (content) content.style.zoom = ''
+      if (content) setScale(content, 1)
       // Once per loop (back to the first page), do a full reload instead, so a TV picks
       // up newly deployed code without anyone refreshing it. TV mode stays on after the
       // reload (saved in localStorage) and carries on from there.
@@ -239,19 +254,36 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
     const fitToScreen = () => {
       const content = document.getElementById('tv-content')
       if (!content) return
-      content.style.zoom = '1'
+      setScale(content, 1)
+      document.body.style.overflow = 'hidden'
       // Pages use min-h-screen, which would always measure at least one screen tall
       content.querySelectorAll<HTMLElement>('.min-h-screen').forEach(el => { el.style.minHeight = '0' })
+      // Use the TV's full width: page containers (max-w-* mx-auto) lose their max width
+      content.querySelectorAll<HTMLElement>('.mx-auto').forEach(el => { el.style.maxWidth = 'none' })
       // Room for the title bar (body padding is not shrunk with the page)
       const top = pathname === '/' ? 0 : TV_TITLE_HEIGHT
       document.body.style.paddingTop = `${top}px`
-      const stopEl = content.querySelector<HTMLElement>('[data-tv-scroll-stop]')
-      const height = stopEl
-        ? stopEl.getBoundingClientRect().top - content.getBoundingClientRect().top
-        : content.scrollHeight
       const room = window.innerHeight - top - TV_BOTTOM_ROOM
-      const zoom = Math.max(TV_MIN_ZOOM, Math.min(1, room / Math.max(1, height)))
-      content.style.zoom = String(zoom)
+      const stopEl = content.querySelector<HTMLElement>('[data-tv-scroll-stop]')
+      // Height on screen at the current size (up to the stop mark, if the page has one)
+      const measure = () => stopEl
+        ? stopEl.getBoundingClientRect().top - content.getBoundingClientRect().top
+        : content.getBoundingClientRect().height
+      // Shrinking lets the page reflow wider (and so shorter), so fit in a few rounds
+      let zoom = 1
+      for (let round = 0; round < 4; round++) {
+        const h = measure()
+        if (h <= 0) break
+        const nextZoom = Math.max(TV_MIN_ZOOM, Math.min(1, zoom * (room / h)))
+        if (Math.abs(nextZoom - zoom) < 0.005) break
+        zoom = nextZoom
+        setScale(content, zoom)
+      }
+      // Never leave it a little too tall
+      while (zoom > TV_MIN_ZOOM && measure() > room) {
+        zoom = Math.max(TV_MIN_ZOOM, zoom - 0.02)
+        setScale(content, zoom)
+      }
     }
 
     // Give the page a moment to render before looking for sub-tabs
@@ -289,7 +321,7 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
         cancelAnimationFrame(frame)
         window.scrollTo(0, 0)
         // Let the sub-tab render, fit it, then fade it in
-        segTimers.push(setTimeout(() => { fitToScreen(); setCovering(false) }, 150))
+        segTimers.push(setTimeout(() => { fitToScreen(); setCovering(false) }, 400))
         segTimers.push(setTimeout(() => runSegment(i + 1), seconds * 1000))
       }
       stepSegment.current = (dir) => {
@@ -317,8 +349,10 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
       const content = document.getElementById('tv-content')
       document.body.style.paddingTop = ''
       if (content) {
-        content.style.zoom = ''
+        setScale(content, 1)
+        document.body.style.overflow = ''
         content.querySelectorAll<HTMLElement>('.min-h-screen').forEach(el => { el.style.minHeight = '' })
+        content.querySelectorAll<HTMLElement>('.mx-auto').forEach(el => { el.style.maxWidth = '' })
       }
     }
   }, [enabled, seconds, pathname, next, router, go])
@@ -348,7 +382,7 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
 
   if (!enabled) return null
 
-  // Thin progress bar along the bottom, like a slide timer, plus a subtle exit hint.
+  // Thin progress bar along the bottom, like a slide timer.
   return (
     <>
       {/* Cross fade: fades to dark, switches page, fades the new page in */}
@@ -370,12 +404,6 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
         {index >= 0 && <span className="font-semibold tabular-nums text-orange-400">{index + 1} / {pages.length}</span>}
         <span className="text-slate-600">·</span>
         <span>{pageLabel(pathname)}{subLabel ? ` - ${subLabel}` : ''}</span>
-      </div>
-      <div
-        className="fixed bottom-3 right-4 z-[100] pointer-events-none text-[11px] tracking-wide text-slate-400 bg-[#0a0b14]/70 border border-slate-800 rounded-full px-3 py-1"
-        style={{ animation: 'tv-hint 3s ease-in-out infinite' }}
-      >
-        ← → to change page · Esc or click to exit
       </div>
       <div className="fixed bottom-0 left-0 right-0 h-1 z-[100] bg-slate-900/60 pointer-events-none">
         <div
