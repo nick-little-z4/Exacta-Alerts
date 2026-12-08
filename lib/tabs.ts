@@ -151,6 +151,23 @@ export const tabs: Tab[] = [
     notes: '',
     lastUpdated: '',
   },
+  {
+    slug: 'top-titles',
+    icon: '🏆',
+    title: 'Top Titles',
+    status: 'ready',
+    goal: 'Top 10 game titles over the last 7 days, ranked by revenue per machine-day.',
+    dataSources: [
+      { label: 'Primary Source', value: 'Gameplay database (transactions_hourly)' },
+      { label: 'Availability', value: '✅ Available' },
+      { label: 'Owner', value: '-' },
+      { label: 'Priority', value: '-' },
+    ],
+    requirements: [],
+    displayDetails: 'Rank, full title, manufacturer, sites, machines, revenue and handle per machine-day, period revenue, payout and average bet.',
+    notes: '',
+    lastUpdated: '',
+  },
   // {
   //   slug: 'payout-pct-std-deviations',
   //   icon: '📉',
