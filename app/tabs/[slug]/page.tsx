@@ -13,6 +13,7 @@ const DEDICATED_PAGES = [
   'n-prizes',
   'zero-takeout-monitor',
   'bet-type-pvalues',
+  'top-titles',
 ]
 
 export function generateStaticParams() {
