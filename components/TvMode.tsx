@@ -52,6 +52,24 @@ const TV_MIN_ZOOM = 0.4
 // Length of each half of the cross fade between pages
 const FADE_MS = 400
 
+// When the network is down, wait this long before trying the next page again
+const TV_RETRY_MS = 30_000
+
+/** True if the site can be reached right now (any answer counts; only a network failure doesn't). */
+async function online(): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false
+  const ctrl = new AbortController()
+  const t = setTimeout(() => ctrl.abort(), 5000)
+  try {
+    await fetch(`/favicon.ico?tv=${Date.now()}`, { cache: 'no-store', signal: ctrl.signal })
+    return true
+  } catch {
+    return false
+  } finally {
+    clearTimeout(t)
+  }
+}
+
 const STORAGE_KEY = 'exacta-tv-mode'
 const CHANGE_EVENT = 'exacta-tv-mode-change'
 const START_EVENT = 'exacta-tv-mode-start'
@@ -136,7 +154,16 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
 
   // Cross fade between pages: cover, switch, uncover
   const [covering, setCovering] = useState(false)
-  const go = useCallback((path: string) => {
+  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const go = useCallback(async (path: string) => {
+    if (retryTimer.current) { clearTimeout(retryTimer.current); retryTimer.current = null }
+    // Check the network first. If it is down (TVs often drop Wi-Fi overnight), changing
+    // page would land on the browser's own error page, which can't recover by itself.
+    // Instead stay on this page and try again shortly.
+    if (!(await online())) {
+      retryTimer.current = setTimeout(() => go(path), TV_RETRY_MS)
+      return
+    }
     setCovering(true)
     setTimeout(() => {
       // Screen is dark now: undo the fit-to-screen shrink so the next page's
@@ -150,6 +177,7 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
       else router.push(path)
     }, FADE_MS)
   }, [router])
+  useEffect(() => () => { if (retryTimer.current) clearTimeout(retryTimer.current) }, [])
   useEffect(() => {
     // New page is in: fade the cover back out
     const t = setTimeout(() => setCovering(false), 50)
