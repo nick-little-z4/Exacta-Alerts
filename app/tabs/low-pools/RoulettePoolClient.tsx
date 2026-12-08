@@ -97,8 +97,10 @@ export default function RoulettePoolClient({ data }: { data: RoulettePoolData })
         )}
       </div>
 
+      {/* TV mode: chart on the left, Latest Values on the right */}
+      <div className="flex flex-col gap-6 [html[data-tv]_&]:grid [html[data-tv]_&]:grid-cols-[2fr_1fr] [html[data-tv]_&]:gap-4 [html[data-tv]_&]:items-start">
       {/* Chart */}
-      <div className="bg-[#13152a] border border-slate-800 rounded-lg p-6">
+      <div className="min-w-0 bg-[#13152a] border border-slate-800 rounded-lg p-6">
         <div className="text-xs text-slate-400 uppercase tracking-widest mb-6">Seed % by Site Over Time</div>
         <ResponsiveContainer width="100%" height={420}>
           <LineChart data={chartData} margin={{ top: 5, right: 30, left: 10, bottom: 20 }}>
@@ -161,7 +163,7 @@ export default function RoulettePoolClient({ data }: { data: RoulettePoolData })
       </div>
 
       {/* Summary table — sorted worst first */}
-      <div className="bg-[#13152a] border border-slate-800 rounded-lg overflow-hidden">
+      <div className="min-w-0 bg-[#13152a] border border-slate-800 rounded-lg overflow-hidden">
         <div className="px-4 py-3 border-b border-slate-800 flex items-center gap-3">
           <span className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Latest Values</span>
           <span className="text-xs text-slate-600">sorted by seed % · worst first</span>
@@ -198,6 +200,7 @@ export default function RoulettePoolClient({ data }: { data: RoulettePoolData })
             ))}
           </tbody>
         </table>
+      </div>
       </div>
     </div>
   )

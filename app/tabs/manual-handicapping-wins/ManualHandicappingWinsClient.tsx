@@ -211,33 +211,14 @@ export default function ManualHandicappingWinsClient({
           <div className="flex items-center gap-2 mb-3">
             <span className="text-slate-400 font-bold text-sm uppercase tracking-widest">All Other Sites</span>
           </div>
-          <div className="bg-[#13152a] border border-slate-800 rounded-lg overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-700">
-                  <th className="text-left px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Site</th>
-                  <th className="text-right px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Payout %</th>
-                  <th className="text-right px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Wager</th>
-                  <th className="text-right px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Prizes</th>
-                  <th className="text-right px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Net Win</th>
-                  <th className="text-right px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Plays</th>
-                </tr>
-              </thead>
-              <tbody>
-                {normal.map((row, i) => (
-                  <tr key={i} className="border-t border-slate-800 hover:bg-[#1a1d35] transition-colors">
-                    <td className="px-4 py-2.5 text-slate-200">{row.sitename}</td>
-                    <td className="text-right px-4 py-2.5 text-slate-300 tabular-nums">{row.payout}</td>
-                    <td className="text-right px-4 py-2.5 text-slate-300 tabular-nums">{fmt(row.wager)}</td>
-                    <td className="text-right px-4 py-2.5 text-slate-300 tabular-nums">{fmt(row.prizes ?? 0)}</td>
-                    <td className={`text-right px-4 py-2.5 tabular-nums ${(row.net_win ?? 0) > 0 ? 'text-rose-400' : 'text-slate-300'}`}>
-                      {fmt(row.net_win ?? 0)}
-                    </td>
-                    <td className="text-right px-4 py-2.5 text-slate-300 tabular-nums">{row.plays.toLocaleString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          {/* Normal view: one table */}
+          <div data-tv-hide>
+            <OtherSitesTable rows={normal} />
+          </div>
+          {/* TV mode: the list split into two tables side by side, so it needs less height */}
+          <div className="hidden [html[data-tv]_&]:grid grid-cols-2 gap-4 items-start">
+            <OtherSitesTable rows={normal.slice(0, Math.ceil(normal.length / 2))} />
+            <OtherSitesTable rows={normal.slice(Math.ceil(normal.length / 2))} />
           </div>
         </div>
       )}
@@ -248,5 +229,37 @@ export default function ManualHandicappingWinsClient({
         </div>
       )}
     </>
+  )
+}
+function OtherSitesTable({ rows }: { rows: WinRow[] }) {
+  return (
+    <div className="min-w-0 bg-[#13152a] border border-slate-800 rounded-lg overflow-hidden">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-slate-700">
+            <th className="text-left px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Site</th>
+            <th className="text-right px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Payout %</th>
+            <th className="text-right px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Wager</th>
+            <th className="text-right px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Prizes</th>
+            <th className="text-right px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Net Win</th>
+            <th className="text-right px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">Plays</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, i) => (
+            <tr key={i} className="border-t border-slate-800 hover:bg-[#1a1d35] transition-colors">
+              <td className="px-4 py-2.5 text-slate-200">{row.sitename}</td>
+              <td className="text-right px-4 py-2.5 text-slate-300 tabular-nums">{row.payout}</td>
+              <td className="text-right px-4 py-2.5 text-slate-300 tabular-nums">{fmt(row.wager)}</td>
+              <td className="text-right px-4 py-2.5 text-slate-300 tabular-nums">{fmt(row.prizes ?? 0)}</td>
+              <td className={`text-right px-4 py-2.5 tabular-nums ${(row.net_win ?? 0) > 0 ? 'text-rose-400' : 'text-slate-300'}`}>
+                {fmt(row.net_win ?? 0)}
+              </td>
+              <td className="text-right px-4 py-2.5 text-slate-300 tabular-nums">{row.plays.toLocaleString()}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

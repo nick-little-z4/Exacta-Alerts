@@ -642,7 +642,9 @@ export default function LowPoolsClient({
               )
             })()}
 
-            <div className="bg-[#13152a] border border-emerald-700/50 rounded-lg overflow-hidden">
+            {/* TV mode: Reviewed Pools on the left, Watchlist on the right */}
+            <div className="flex flex-col gap-8 [html[data-tv]_&]:grid [html[data-tv]_&]:grid-cols-2 [html[data-tv]_&]:gap-4 [html[data-tv]_&]:items-start">
+            <div className="min-w-0 bg-[#13152a] border border-emerald-700/50 rounded-lg overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-800 flex items-center gap-2">
                 <span>✅</span>
                 <h2 className="text-sm font-bold text-slate-200 uppercase tracking-widest">Reviewed Pools</h2>
@@ -651,13 +653,15 @@ export default function LowPoolsClient({
               <ReviewedTable rows={reviewedRows} acknowledgedMeta={acknowledgedMeta} onUnreview={handleUnreview} loadingKey={loadingKey} onInfo={setInfoRow} />
             </div>
 
-            <div className="bg-[#13152a] border border-amber-700/50 rounded-lg overflow-hidden">
+            <div className="min-w-0 bg-[#13152a] border border-amber-700/50 rounded-lg overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-800 flex items-center gap-2">
                 <span>🟡</span>
                 <h2 className="text-sm font-bold text-slate-200 uppercase tracking-widest">Watchlist</h2>
                 <span className="ml-auto text-xs text-slate-500">{warnings.length} pool{warnings.length !== 1 ? 's' : ''}</span>
               </div>
               <PoolTable rows={warnings} emptyMsg="No warning pool list pools right now." onInfo={(row) => setInfoRow({ ...row, notes: notesCache.get(rowKey(row)) })} notesCache={notesCache} />
+            </div>
+
             </div>
 
             {/* New Entries is hidden in TV mode (Recent activity already lists new games) */}
