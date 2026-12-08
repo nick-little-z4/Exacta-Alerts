@@ -178,11 +178,14 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
     }, FADE_MS)
   }, [router])
   useEffect(() => () => { if (retryTimer.current) clearTimeout(retryTimer.current) }, [])
+  // A full reload (once per loop) starts with the screen dark too, until the page is fitted
+  useEffect(() => { if (enabled) setCovering(true) }, [enabled])
   useEffect(() => {
-    // New page is in: fade the cover back out
-    const t = setTimeout(() => setCovering(false), 50)
+    // New page is in. The slide sequence fades the cover out once the page has been
+    // fitted to the screen (so the resize isn't seen); this is only a fallback.
+    const t = setTimeout(() => setCovering(false), enabled ? 2000 : 50)
     return () => clearTimeout(t)
-  }, [pathname])
+  }, [pathname, enabled])
 
   // Entering TV mode fades too: the TV Mode button asks for the cover
   // (a reload of a TV already in TV mode doesn't, so the page isn't hidden)
@@ -261,12 +264,18 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
       let segTimers: ReturnType<typeof setTimeout>[] = []
       let current = 0
 
-      const runSegment = (i: number) => {
+      const runSegment = (i: number, covered = false) => {
         if (cancelled) return
         segTimers.forEach(clearTimeout)
         segTimers = []
         if (i >= count) {
           go(next)
+          return
+        }
+        // Switching sub-tab: fade to dark first so the switch and resize aren't seen
+        if (!covered && i > 0) {
+          setCovering(true)
+          segTimers.push(setTimeout(() => runSegment(i, true), FADE_MS))
           return
         }
         current = i
@@ -279,14 +288,18 @@ export function TvModeRunner({ seconds: defaultSeconds }: { seconds: number }) {
         }
         cancelAnimationFrame(frame)
         window.scrollTo(0, 0)
-        // Let the sub-tab render, then fit it
-        segTimers.push(setTimeout(fitToScreen, 150))
+        // Let the sub-tab render, fit it, then fade it in
+        segTimers.push(setTimeout(() => { fitToScreen(); setCovering(false) }, 150))
         segTimers.push(setTimeout(() => runSegment(i + 1), seconds * 1000))
       }
       stepSegment.current = (dir) => {
         const target = current + dir
         if (target < 0 || target >= count) return false
-        runSegment(target)
+        if (target === 0) {
+          setCovering(true)
+          segTimers.forEach(clearTimeout)
+          segTimers = [setTimeout(() => runSegment(0, true), FADE_MS)]
+        } else runSegment(target)
         return true
       }
       cleanupSegments = () => segTimers.forEach(clearTimeout)
