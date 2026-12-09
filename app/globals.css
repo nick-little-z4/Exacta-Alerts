@@ -42,3 +42,15 @@ html[data-tv] footer,
 html[data-tv] .cursor-help {
   display: none !important;
 }
+
+/* TV mode: gentle grow and shrink on the top 5 Top Titles logos */
+@keyframes tv-pulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.06); }
+}
+
+/* TV mode: soft glow across the top 5 Top Titles rows */
+@keyframes tv-glow {
+  0%, 100% { background-color: transparent; }
+  50%      { background-color: rgba(251, 113, 133, 0.08); }
+}

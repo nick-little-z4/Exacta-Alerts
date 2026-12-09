@@ -216,9 +216,8 @@ export default function ManualHandicappingWinsClient({
             <OtherSitesTable rows={normal} />
           </div>
           {/* TV mode: the list split into two tables side by side, so it needs less height */}
-          <div className="hidden [html[data-tv]_&]:grid grid-cols-2 gap-4 items-start">
-            <OtherSitesTable rows={normal.slice(0, Math.ceil(normal.length / 2))} />
-            <OtherSitesTable rows={normal.slice(Math.ceil(normal.length / 2))} />
+          <div className="hidden [html[data-tv]_&]:block">
+            <OtherSitesTable rows={normal.slice(0, 10)} />
           </div>
         </div>
       )}

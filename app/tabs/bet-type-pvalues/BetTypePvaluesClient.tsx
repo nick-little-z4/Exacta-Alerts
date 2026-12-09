@@ -99,9 +99,10 @@ export default function BetTypePvaluesClient({ data, acknowledged = [] }: { data
 
   const rows = data.windows[win];
   const idx = useMemo(() => new Map(rows.map((r) => [`${r.site}|${r.wager_name}`, r])), [rows]);
+  // Only sites with play in the selected window (a closed site drops off 7d / 30)
   const sites = useMemo(
-    () => [...new Set(data.windows.all.map((r) => r.site))].filter((s) => s !== 'ALL SITES').sort(),
-    [data],
+    () => [...new Set(rows.map((r) => r.site))].filter((s) => s !== 'ALL SITES').sort(),
+    [rows]
   );
 
   const rangeText = useMemo(() => {

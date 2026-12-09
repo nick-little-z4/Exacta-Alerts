@@ -80,9 +80,9 @@ export default function TopTitlesClient({ data }: { data: TopTitlesData }) {
           <p className="px-5 py-6 text-sm text-slate-500">No titles met the ranking rules for this period.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+              <table className="w-full text-sm [html[data-tv]_&]:text-lg">
               <thead>
-                <tr className="border-b border-slate-700 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                <tr className="border-b border-slate-700 text-xs font-semibold text-slate-400 uppercase tracking-wider [html[data-tv]_&]:text-sm">
                   <th className="px-4 py-3 text-right">#</th>
                   <th className="px-4 py-3 text-left">Title</th>
                   <th className="px-4 py-3 text-left">Mfr</th>
@@ -99,9 +99,13 @@ export default function TopTitlesClient({ data }: { data: TopTitlesData }) {
                 {rows.map(r => {
                   const lead = r.rank === 1
                   const showCode = r.full_title && squash(r.full_title) !== squash(r.title)
+                  //TV Mode: the top 5 get bigger text and logos
+                  const big = r.rank <= 5
+
                   return (
                     <tr key={`${r.manufacturer}|${r.title}`}
-                      className={`border-t border-slate-800 hover:bg-[#1a1d35] transition-colors tabular-nums ${lead ? 'font-bold' : ''}`}>
+                      style={big ? { animationDelay: `${(r.rank - 1) * 0.4}s` } : undefined}
+                      className={`border-t border-slate-800 hover:bg-[#1a1d35] transition-colors tabular-nums ${lead ? 'font-bold' : ''} ${big ? '[html[data-tv]_&]:text-xl [html[data-tv]_&_td]:py-4 [html[data-tv]_&]:animate-[tv-glow_3s_ease-in-out_infinite]' : ''}`}>
                       <td className={`px-4 py-3 text-right font-bold ${lead ? 'text-rose-400' : 'text-slate-500'}`}>{r.rank}</td>
                       <td className="px-4 py-3 text-slate-100 min-w-[260px]">
                         <div className="flex items-center gap-3.5">
@@ -109,9 +113,10 @@ export default function TopTitlesClient({ data }: { data: TopTitlesData }) {
                           {r.art ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={r.art} alt="" width={84} height={56}
-                              className="shrink-0 w-[84px] h-[56px] rounded-md border border-slate-700 bg-[#1a1d35] object-cover" />
+                              style={big ? { animationDelay: `${(r.rank - 1) * 0.4}s` } : undefined}
+                              className={`shrink-0 w-[84px] h-[56px] ${big ? '[html[data-tv]_&]:w-[126px] [html[data-tv]_&]:h-[84px] [html[data-tv]_&]:animate-[tv-pulse_3s_ease-in-out_infinite]' : ''} rounded-md border border-slate-700 bg-[#1a1d35] object-cover`} />
                           ) : (
-                            <span aria-hidden="true" className="shrink-0 w-[84px] h-[56px] rounded-md border border-slate-700 bg-[#1a1d35]" />
+                            <span aria-hidden="true" className={`shrink-0 w-[84px] h-[56px] ${big ? '[html[data-tv]_&]:w-[126px] [html[data-tv]_&]:h-[84px]' : ''} rounded-md border border-slate-700 bg-[#1a1d35]`} />
                           )}
                           <div>
                             {r.full_title || r.title}
