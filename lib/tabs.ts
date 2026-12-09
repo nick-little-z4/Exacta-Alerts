@@ -153,7 +153,7 @@ export const tabs: Tab[] = [
   },
   {
     slug: 'top-titles',
-    icon: '🏆',
+    icon: '👑',
     title: 'Top Titles',
     status: 'ready',
     goal: 'Top 10 game titles over the last 7 days, ranked by revenue per machine-day.',

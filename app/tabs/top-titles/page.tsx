@@ -18,7 +18,7 @@ export default async function TopTitlesPage() {
         {/* Header is hidden in TV mode (TV mode shows its own title bar) */}
         <div data-tv-hide className="border-b border-slate-800 pb-6 mb-8">
           <div className="flex items-center gap-3">
-            <span className="text-3xl">🏆</span>
+            <span className="text-3xl">👑</span>
             <h1 className="text-2xl font-bold text-white">Top {data?.rules.top ?? 10} Titles</h1>
           </div>
           <p className="text-slate-400 text-sm mt-2">
