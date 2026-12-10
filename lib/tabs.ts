@@ -168,6 +168,23 @@ export const tabs: Tab[] = [
     notes: '',
     lastUpdated: '',
   },
+  {
+    slug: 'high-rollers',
+    icon: '💎',
+    title: 'High Rollers',
+    status: 'ready',
+    goal: 'Roulette terminals with sustained high betting, and players who get up $5,000+ in the same visit.',
+    dataSources: [
+      { label: 'Primary Source', value: 'ETG roulette warehouse (clientwagers)' },
+      { label: 'Availability', value: '✅ Available' },
+      { label: 'Owner', value: '-' },
+      { label: 'Priority', value: '-' },
+    ],
+    requirements: [],
+    displayDetails: 'High roller and player up alerts per terminal with 24h / 7d / 30d views. High roller + Player up sessions drive the badge and Slack and can be acknowledged.',
+    notes: '',
+    lastUpdated: '',
+  },
   // {
   //   slug: 'payout-pct-std-deviations',
   //   icon: '📉',

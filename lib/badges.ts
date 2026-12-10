@@ -16,6 +16,7 @@ import { fetchNPrizes } from '@/lib/fetchNPrizes'
 import { fetchNPrizesAcknowledged, nPrizesAckKey } from '@/lib/fetchNPrizesAcknowledged'
 import { fetchBetTypePvalues } from '@/lib/fetchBetTypePvalues'
 import { fetchPvaluesAcknowledged, isPvalueAlert, isPvalueAcked, pvalueAckKey, PVALUE_ALPHA } from '@/lib/fetchPvaluesAcknowledged'
+import { fetchHighRollers, fetchHighRollersAcknowledged, condense, isCombo, HIGH_ROLLER_ALERT_DAYS } from '@/lib/fetchHighRollers'
 
 // Alert rules
 export const N_PRIZES_ALERT_THRESHOLD = 10
@@ -27,7 +28,7 @@ export { PVALUE_ALPHA }
 // Each source gets a time limit so one slow source can't hold up everything
 const SOURCE_TIMEOUT_MS = 8000
 
-export type BadgeKey = 'low-pools' | 'manual-handicapping-wins' | 'daily-report-mismatch' | 'n-prizes' | 'bet-type-pvalues'
+export type BadgeKey = 'low-pools' | 'manual-handicapping-wins' | 'daily-report-mismatch' | 'n-prizes' | 'bet-type-pvalues' | 'high-rollers'
 
 export interface BadgeItem {
   id: string
@@ -97,7 +98,7 @@ function pctLabel(raw: string): string {
 }
 
 export async function getBadgeSummary(): Promise<BadgeSummary> {
-  const [lowPoolsR, nPrizesR, nPrizesAckR, mhwR, mhwAckR, reportCompsR, pvalR, pvalAckR] = await Promise.allSettled([
+  const [lowPoolsR, nPrizesR, nPrizesAckR, mhwR, mhwAckR, reportCompsR, pvalR, pvalAckR, hrR, hrAckR] = await Promise.allSettled([
     source('lowPools', fetchLowPools()),
     source('nPrizes', fetchNPrizes()),
     source('nPrizesAck', fetchNPrizesAcknowledged()),
@@ -106,6 +107,8 @@ export async function getBadgeSummary(): Promise<BadgeSummary> {
     source('reportComps', fetchReportComps()),
     source('pvalues', fetchBetTypePvalues()),
     source('pvaluesAck', fetchPvaluesAcknowledged()),
+    source('highRollers', fetchHighRollers()),
+    source('highRollersAck', fetchHighRollersAcknowledged()),
   ])
 
   // Low Pools: unacknowledged criticals
@@ -236,6 +239,28 @@ export async function getBadgeSummary(): Promise<BadgeSummary> {
       }
     })
 
+
+  // High Rollers: only "High roller + Player up" sessions in the last 7 days, minus acknowledged
+  const hr = hrR.status === 'fulfilled' ? hrR.value : null
+  const hrAcked = new Set((hrAckR.status === 'fulfilled' ? hrAckR.value : []).map(a => a.session_key))
+  const hrCutoff = Date.now() - HIGH_ROLLER_ALERT_DAYS * 86400000
+  const hrItems: BadgeItem[] = condense(
+    [...(hr?.recent_alerts ?? [])]
+      .filter(a => new Date(a.alert_time).getTime() >= hrCutoff)
+      .sort((a, b) => new Date(b.alert_time).getTime() - new Date(a.alert_time).getTime())
+  )
+    .filter(s => isCombo(s) && !hrAcked.has(s.key))
+    .map(s => ({
+      id: `highroller|${s.key}`,
+      title: `${s.site.replace(/^ky_(cdi_|rr_)?/, '').toUpperCase()} · ${s.device}`,
+      detail: `High roller + Player up · Operator net ${money(-s.visit_net)} · ${s.table}`,
+      site: s.site,
+      device: s.device,
+      table: s.table,
+      visit_start: s.visit_start,
+      visit_net: s.visit_net,
+    }))
+
   const badges: Record<BadgeKey, Badge> = {
     'low-pools': {
       key: 'low-pools', label: 'Critical Pools', color: 'red',
@@ -257,6 +282,11 @@ export async function getBadgeSummary(): Promise<BadgeSummary> {
       key: 'bet-type-pvalues', label: 'Roulette P Values', color: 'red',
       count: pvalItems.length, items: pvalItems,
       error: pvalR.status === 'rejected' ? String(pvalR.reason) : pvals === null ? 'P values unavailable' : null,
+    },
+    'high-rollers': {
+      key: 'high-rollers', label: 'High Roller + Player Up', color: 'red',
+      count: hrItems.length, items: hrItems,
+      error: hrR.status === 'rejected' ? String(hrR.reason) : hr === null ? 'High Rollers unavailable' : null,
     },
   }
 

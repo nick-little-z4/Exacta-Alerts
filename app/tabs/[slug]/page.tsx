@@ -14,6 +14,7 @@ const DEDICATED_PAGES = [
   'zero-takeout-monitor',
   'bet-type-pvalues',
   'top-titles',
+  'high-rollers',
 ]
 
 export function generateStaticParams() {
