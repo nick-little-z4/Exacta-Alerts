@@ -66,6 +66,7 @@ export default function HighRollersClient({ data, acknowledged = [] }: { data: H
   // Remembered window choice (this browser only)
   useEffect(() => {
     try {
+      if (document.documentElement.hasAttribute('data-tv')) return // TV always shows 7 days
       const s = Number(localStorage.getItem(WIN_KEY))
       if ([1, 7, 30].includes(s) && s <= maxDays) setWin(s)
     } catch { /* storage blocked: keep the default */ }
@@ -131,9 +132,9 @@ export default function HighRollersClient({ data, acknowledged = [] }: { data: H
     if (!rows.length) return <p className="px-5 py-6 text-sm text-slate-500">{emptyText}</p>
     return (
       <div className="overflow-visible">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm [html[data-tv]_&]:text-xl [html[data-tv]_&_td]:py-4 [html[data-tv]_&_td_span]:text-base [html[data-tv]_&_th]:py-4">
           <thead>
-            <tr className="border-b border-slate-700 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            <tr className="border-b border-slate-700 text-xs [html[data-tv]_&]:text-base font-semibold text-slate-400 uppercase tracking-wider">
               <th className="px-4 py-3 text-left">Site</th>
               <th className="px-4 py-3 text-left">Terminal</th>
               <th className="px-4 py-3 text-left">Alert</th>
@@ -154,12 +155,12 @@ export default function HighRollersClient({ data, acknowledged = [] }: { data: H
               const acked = acks.has(s.key)
               const id = `${idPrefix}|${s.key}`
               return (
-                <tr key={s.key} className={`border-t border-slate-800 hover:bg-[#1a1d35] ${both ? 'font-bold' : ''} ${both && acked ? 'opacity-60' : ''}`}>
+                  <tr key={s.key} className={`border-t border-slate-800 hover:bg-[#1a1d35] ${both ? 'font-bold' : ''} ${both && acked ? 'opacity-60' : ''} ${both && !acked ? 'hr-glow' : ''}`}>
                   <td className="px-4 py-2.5 text-slate-200">{siteName(s.site)}</td>
                   <td className="px-4 py-2.5 text-slate-300">{s.device}</td>
                   <td className="px-4 py-2.5">
                     <span className={`inline-block px-2 py-0.5 rounded text-xs font-bold ${
-                      both ? 'bg-violet-600 text-white' : up ? 'bg-orange-900/60 text-orange-300' : 'bg-rose-900/60 text-rose-300'
+                      both ? `bg-violet-600 text-white ${acked ? '' : 'hr-pulse'}` : up ? 'bg-orange-900/60 text-orange-300' : 'bg-rose-900/60 text-rose-300'
                     }`}>
                       {both ? 'High roller + Player up' : up ? 'Player up' : 'High roller'}
                     </span>
@@ -252,29 +253,29 @@ export default function HighRollersClient({ data, acknowledged = [] }: { data: H
       )}
 
       <div className="grid grid-cols-3 gap-4 mb-8">
-        <div className={`bg-[#13152a] border rounded-lg p-5 ${openCombos > 0 ? 'border-violet-500 shadow-[0_0_18px_rgba(139,92,246,0.25)]' : 'border-violet-900/50'}`}>
-          <div className="text-xs text-slate-400 uppercase tracking-widest mb-1">High roller + Player up</div>
-          <div className={`text-3xl font-bold ${openCombos > 0 ? 'text-violet-300' : 'text-white'}`}>{comboRows.length}</div>
-          <div className="text-xs text-slate-500 mt-1">
+        <div className={`bg-[#13152a] border rounded-lg p-5 [html[data-tv]_&]:p-8 ${openCombos > 0 ? 'border-violet-500 shadow-[0_0_18px_rgba(139,92,246,0.25)]' : 'border-violet-900/50'}`}>
+          <div className="text-xs [html[data-tv]_&]:text-base text-slate-400 uppercase tracking-widest mb-1">High roller + Player up</div>
+          <div className={`text-3xl [html[data-tv]_&]:text-6xl font-bold ${openCombos > 0 ? 'text-violet-300' : 'text-white'}`}>{comboRows.length}</div>
+          <div className="text-xs [html[data-tv]_&]:text-base text-slate-500 mt-1">
             Both alerts on the same session
           </div>
         </div>
-        <div className="bg-[#13152a] border border-rose-900/50 rounded-lg p-5">
-          <div className="text-xs text-slate-400 uppercase tracking-widest mb-1">High rollers</div>
-          <div className="text-3xl font-bold text-rose-400">{hrCount}</div>
-          <div className="text-xs text-slate-500 mt-1">Alerts in the {label}</div>
+        <div className="bg-[#13152a] border border-rose-900/50 rounded-lg p-5 [html[data-tv]_&]:p-8">
+          <div className="text-xs [html[data-tv]_&]:text-base text-slate-400 uppercase tracking-widest mb-1">High rollers</div>
+          <div className="text-3xl [html[data-tv]_&]:text-6xl font-bold text-rose-400">{hrCount}</div>
+          <div className="text-xs [html[data-tv]_&]:text-base text-slate-500 mt-1">Alerts in the {label}</div>
         </div>
-        <div className="bg-[#13152a] border border-orange-900/50 rounded-lg p-5">
-          <div className="text-xs text-slate-400 uppercase tracking-widest mb-1">Player up</div>
-          <div className="text-3xl font-bold text-orange-400">{upCount}</div>
-          <div className="text-xs text-slate-500 mt-1">Up ${n0(R.player_up_usd)}+ in a visit</div>
+        <div className="bg-[#13152a] border border-orange-900/50 rounded-lg p-5 [html[data-tv]_&]:p-8">
+          <div className="text-xs [html[data-tv]_&]:text-base text-slate-400 uppercase tracking-widest mb-1">Player up</div>
+          <div className="text-3xl [html[data-tv]_&]:text-6xl font-bold text-orange-400">{upCount}</div>
+          <div className="text-xs [html[data-tv]_&]:text-base text-slate-500 mt-1">Up ${n0(R.player_up_usd)}+ in a visit</div>
         </div>
       </div>
 
       <section className="mb-8 rounded-lg border border-sky-700/50 bg-[#13152a]">
         <div className="px-5 py-3 border-b border-slate-800 flex items-center gap-3">
           <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-500 text-slate-950">NEW</span>
-          <h2 className="text-sm font-bold text-slate-200 uppercase tracking-widest">New since last update</h2>
+          <h2 className="text-sm [html[data-tv]_&]:text-xl font-bold text-slate-200 uppercase tracking-widest">New since last update</h2>
           <span className="ml-auto text-xs text-slate-500">{count(freshRows.length)}</span>
         </div>
         {table(freshRows, 'No new alerts since the last update.', 'new')}
@@ -282,7 +283,7 @@ export default function HighRollersClient({ data, acknowledged = [] }: { data: H
 
       <section className="mb-8 rounded-lg border border-slate-800 bg-[#13152a]">
         <div className="px-5 py-3 border-b border-slate-800 flex items-center gap-3">
-          <h2 className="text-sm font-bold text-slate-200 uppercase tracking-widest">All alerts</h2>
+          <h2 className="text-sm [html[data-tv]_&]:text-xl font-bold text-slate-200 uppercase tracking-widest">All alerts</h2>
           <span className="ml-auto text-xs text-slate-500">{count(winRows.length)}, {label}</span>
         </div>
         {table(winRows, `No alerts in the ${label}.`, 'all')}
@@ -294,7 +295,7 @@ export default function HighRollersClient({ data, acknowledged = [] }: { data: H
         className="rounded-lg border border-slate-800 bg-[#13152a]"
       >
         <div className="px-5 py-3 border-b border-slate-800 flex items-center gap-3">
-          <h2 className="text-sm font-bold text-slate-200 uppercase tracking-widest">Data feed</h2>
+          <h2 className="text-sm [html[data-tv]_&]:text-xl font-bold text-slate-200 uppercase tracking-widest">Data feed</h2>
           <span className="ml-auto text-xs text-slate-500">
             Latest wager per site · <span className="text-slate-300">White</span>: data in the last {R.stale_after_hours}h ·{' '}
             <span className="text-orange-300">Orange</span>: no wagers for {R.stale_after_hours}h+

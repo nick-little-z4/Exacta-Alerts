@@ -54,3 +54,17 @@ html[data-tv] .cursor-help {
   0%, 100% { background-color: transparent; }
   50%      { background-color: rgba(251, 113, 133, 0.08); }
 }
+
+@keyframes hr-glow {
+  0%, 100% { background-color: rgba(139, 92, 246, 0.06); box-shadow: inset 4px 0 0 rgba(139, 92, 246, 0.9); }
+  50%      { background-color: rgba(139, 92, 246, 0.18); box-shadow: inset 4px 0 0 rgba(167, 139, 250, 1); }
+}
+.hr-glow { animation: hr-glow 2.4s ease-in-out infinite; }
+.hr-pulse { display: inline-block; animation: tv-pulse 1.6s ease-in-out infinite; }
+
+@keyframes crit-glow {
+  0%, 100% { background-color: rgba(244, 63, 94, 0.06); }
+  50%      { background-color: rgba(244, 63, 94, 0.20); }
+}
+.crit-glow > td { animation: crit-glow 2.4s ease-in-out infinite; }
+.crit-glow > td:first-child { box-shadow: inset 4px 0 0 rgba(244, 63, 94, 0.9); }

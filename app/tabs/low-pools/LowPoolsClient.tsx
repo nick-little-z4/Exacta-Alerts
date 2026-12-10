@@ -170,7 +170,7 @@ function InfoButton({ onClick, hasNotes }: { onClick: () => void; hasNotes?: boo
 }
 
 function PoolTable({
-  rows, emptyMsg, onReview, loadingKey, acknowledgedKeys, onInfo, notesCache,
+  rows, emptyMsg, onReview, loadingKey, acknowledgedKeys, onInfo, notesCache, glowKeys,
 }: {
   rows: PoolRow[]
   emptyMsg: string
@@ -179,6 +179,8 @@ function PoolTable({
   acknowledgedKeys?: Set<string>
   onInfo: (row: PoolRow) => void
   notesCache?: Map<string, string>
+  /** Rows to highlight with a pulsing red glow (new criticals) */
+  glowKeys?: Set<string>
 }) {
   if (rows.length === 0)
     return <p className="text-slate-500 text-sm px-4 py-6">{emptyMsg}</p>
@@ -189,7 +191,7 @@ function PoolTable({
           <tr className="border-b border-slate-700">
             {['Site', 'Manufacturer', 'Math Name', 'Denom', 'Pool Balance', 'Pool %', 'Notes', '', ...(onReview ? [''] : [])].map((h, i) => (
               // The info (i) column is hidden in TV mode
-              <th key={i} data-tv-hide={i === 7 ? '' : undefined} className="text-left px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">{h}</th>
+              <th key={i} data-tv-hide={i >= 7 ? '' : undefined} className="text-left px-4 py-3 text-xs font-semibold text-slate-400 uppercase tracking-wider">{h}</th>
             ))}
           </tr>
         </thead>
@@ -199,8 +201,11 @@ function PoolTable({
             const isLoading = loadingKey === key
             const hasNotes = !!(notesCache?.get(key))
             return (
-              <tr key={i} className="border-t border-slate-800 hover:bg-[#1a1d35] transition-colors">
-                <td className="px-4 py-2.5 text-slate-200 font-medium">{row.site}</td>
+              <tr key={i} className={`border-t border-slate-800 hover:bg-[#1a1d35] transition-colors ${glowKeys?.has(key) ? 'crit-glow' : ''}`}>
+                <td className="px-4 py-2.5 text-slate-200 font-medium">
+                  {row.site}
+                  {glowKeys?.has(key) && <span className="ml-2 text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-600 text-white align-middle">NEW</span>}
+                </td>
                 <td className="px-4 py-2.5 text-slate-300">{row.manufacturerid}</td>
                 <td className="px-4 py-2.5 text-slate-300">{row.mathname}</td>
                 <td className="px-4 py-2.5 text-slate-400 tabular-nums">{row.denomination}</td>
@@ -214,7 +219,7 @@ function PoolTable({
                 </td>
                 <td data-tv-hide className="px-4 py-2.5"><InfoButton onClick={() => onInfo(row)} hasNotes={hasNotes} /></td>
                 {onReview && (
-                  <td className="px-4 py-2.5 text-right">
+                  <td data-tv-hide className="px-4 py-2.5 text-right">
                     {acknowledgedKeys?.has(key) ? (
                       <span className="text-xs px-3 py-1 rounded border border-emerald-800 text-emerald-600">✅ Acknowledged</span>
                     ) : (
@@ -332,6 +337,7 @@ export default function LowPoolsClient({
   }, [router])
 
   const activeCriticals = criticals.filter(r => !acknowledgedKeys.has(rowKey(r)))
+  const newCriticalKeys = new Set(newCriticals.map(rowKey))
 
   const reviewedRows = acknowledgedMeta.map(a => {
     const livePool = data.all_pools?.find(c => rowKey(c) === rowKey(a))
@@ -570,14 +576,14 @@ export default function LowPoolsClient({
               </div>
             )}
 
-            {/* Critical Pools is hidden in TV mode */}
-            <div data-tv-hide className="bg-[#13152a] border border-rose-700/50 rounded-lg overflow-hidden">
+            {/* Critical Pools (shown in TV mode; Acknowledge buttons are hidden) */}
+            <div className="bg-[#13152a] border border-rose-700/50 rounded-lg overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-800 flex items-center gap-2">
                 <span>🔴</span>
                 <h2 className="text-sm font-bold text-slate-200 uppercase tracking-widest">Critical Pools</h2>
                 <span className="ml-auto text-xs text-slate-500">{activeCriticals.length} pool{activeCriticals.length !== 1 ? 's' : ''}</span>
               </div>
-              <PoolTable rows={activeCriticals} emptyMsg="No critical pools right now." onReview={setPendingRow} loadingKey={loadingKey} onInfo={setInfoRow} notesCache={notesCache} />
+              <PoolTable rows={activeCriticals} emptyMsg="No critical pools right now." onReview={setPendingRow} loadingKey={loadingKey} onInfo={setInfoRow} notesCache={notesCache} glowKeys={newCriticalKeys} />
             </div>
 
             {(() => {

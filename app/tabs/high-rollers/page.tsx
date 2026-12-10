@@ -12,7 +12,7 @@ export default async function HighRollersPage() {
 
   return (
     <div className="min-h-screen bg-[#0a0b14] text-slate-100 px-6 py-10">
-      <div className="max-w-7xl mx-auto">
+        <div className="max-w-7xl mx-auto [html[data-tv]_&]:max-w-none">
 
         <Link href="/" className="inline-flex items-center gap-2 text-sm text-orange-400 hover:text-orange-300 font-semibold mb-8 transition-colors">
           ← Back to Dashboard
